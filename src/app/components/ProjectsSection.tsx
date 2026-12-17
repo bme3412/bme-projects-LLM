@@ -23,6 +23,7 @@ import {
 import { projects } from "@/data/projects";
 import { articles, listDate } from "@/data/writing";
 import { ProjectModal } from "./ProjectModal";
+import { TechList } from "./TechList";
 
 const iconComponents: Record<string, ComponentType> = {
   brain: BrainIcon,
@@ -253,12 +254,9 @@ export function ProjectsSection() {
                   )}
                   <div className="project-top">
                     <div>
-                      <span className="project-index">
-                        {String(index + 1).padStart(2, "0")}
-                        {project.date && (
-                          <span className="project-date"> · {project.date}</span>
-                        )}
-                      </span>
+                      {project.date && (
+                        <span className="project-index project-date">{project.date}</span>
+                      )}
                       {project.featured && (
                         <span className="project-featured-badge">Featured</span>
                       )}
@@ -300,9 +298,7 @@ export function ProjectsSection() {
                     </div>
                   </div>
                   <div className="project-foot">
-                    <span className="project-built-with">
-                      {project.details.builtWith}
-                    </span>
+                    <TechList className="project-built-with" text={project.details.builtWith} />
                   </div>
                 </div>
               </article>

@@ -602,11 +602,11 @@
     },
     {
       "slug": "equity-research-agent",
-      "title": "Equity Research Agent: evidence, reports, and model checks",
-      "category": "Agent architecture",
+      "title": "Equity Research Agent: building coverage one quarter at a time",
+      "category": "Research pipeline",
       "date": "",
       "status": "Technical writeup",
-      "summary": "A pipeline for cumulative company research and code-generated Excel models. The implementation connects evidence to outputs; analytical accuracy still needs an inspectable evaluation.",
+      "summary": "A pipeline that carries what it learned last quarter into this one, then writes an initiation report and an Excel model. Code checks the numbers along the way. What I haven't done yet is measure whether the reports are good.",
       "project": "equity-research-agent",
       "flow": [
         "Ingest earnings materials",
@@ -618,75 +618,87 @@
       ],
       "sections": [
         [
-          "The research pipeline",
+          "Why I built it",
           {
-            "html": "<p>The system ingests earnings transcripts, presentations, and filings; extracts evidence; assesses each quarter; updates a rolling thesis; and generates a research report. Transcripts can come from Financial Modeling Prep or manual uploads. Focused extraction functions capture guidance, numerical claims, sentiment, and risks, with versioned outputs tracked per ticker.</p><p>Numbers are labeled Reported, MgmtStated, Derived, or Assumption. Missing north-star KPIs remain “Not disclosed.” The intended result is a chain a reviewer can inspect from source material through an assessment to the final report.</p>"
+            "html": "<p>Covering a company isn't about one earnings call. It's about carrying last quarter into this one: guidance that got revised, a metric that quietly stopped being reported, a change in tone on one segment. Language models are good at summarizing a single call. They're bad at remembering the last eight, and they state guesses as facts.</p><p>So I built a pipeline that keeps that history for me. It isn't a team of autonomous agents. It's a fixed sequence of focused LLM steps, with plain Python doing anything that has to be exact.</p>"
           }
         ],
         [
-          "Checks that are implemented",
+          "How a quarter moves through it",
           {
-            "html": "<p>Deterministic checks compare stated growth with XBRL growth, reconcile gross margin, and flag EPS divergence. Model-assisted review proposes alternative explanations and looks for omitted metrics and peer-data gaps. These controls address defined failure modes.</p><p>The current post-processing path rewrites the report’s rating and conviction to Hold and Neutral when configured red flags fire. That is an implemented behavior, but a failed validation and a neutral analytical judgment are different states. Separating them is a proposed correction; the portfolio does not present it as already implemented.</p>"
+            "html": "<p>Transcripts come from the Financial Modeling Prep API or a manual upload, slide decks are parsed with PyMuPDF, and reported financials come from SEC XBRL data. Four LLM calls run in parallel on each transcript, one each for guidance, numbers, sentiment, and risks. Small prompts with one job each worked better than one big prompt.</p><p>Each quarter gets its own assessment. Once a company has five quarters, a thesis engine starts keeping a rolling thesis and updates it as new quarters land. The initiation report is written from that history, with bull, base, and bear cases whose EPS comes from a valuation model in code. The scenarios section has to use those numbers exactly.</p><p>Numbers in a report are supposed to carry a tag saying where they came from: <strong>Reported</strong>, <strong>MgmtStated</strong>, <strong>Derived</strong>, or <strong>Assumption</strong>. That's a rule in the prompt, not something the code enforces, and half the reports in the repository came out without tags. Enforcing it is on the list.</p>"
           }
         ],
         [
-          "How the workbook is built",
+          "Where code checks the model",
           {
-            "html": "<p>Python and openpyxl generate a driver-based, three-statement workbook with bull, base, and bear scenarios. XBRL actuals and bounded forecast assumptions feed formulas. The language model helps reason about assumptions; code constructs the workbook.</p><p>Validation checks forecast-period identities, segment totals, free cash flow, and unresolved or erroneous formulas. A single asset-side plug balances the balance sheet. Because that plug enforces equality, a balanced sheet alone is insufficient evidence that the forecasts reconcile meaningfully. Exposing the plug’s size and behavior is part of the next review.</p>"
+            "html": "<p>Before anything is written, the company is classified by business model (marketplace, SaaS, ad platform, and so on). That choice loads the KPIs that matter for that kind of business and the thresholds that count as red flags.</p><p>Then plain code runs the checks. It compares management's stated growth with growth computed from XBRL and flags gaps over one point. It reconciles gross margin to within two points, and flags EPS that doesn't match across documents. A second LLM pass takes up to 20 of management's positive claims and asks what else could explain them, and looks for metrics or peer comparisons that are missing. After the report is written, a filter strips promotional adjectives.</p><p>If a red flag fires, the code forces the rating to Hold and the conviction to Neutral. I now think that's a mistake. \"This data failed a check\" and \"my view is neutral\" are different statements, and the report should say which one it means.</p>"
           }
         ],
         [
-          "What can be assessed today",
+          "The Excel model",
           {
-            "html": "<p>The supplied implementation notes describe the pipeline and its checks. This portfolio has a schematic overview, without a sample report, generated workbook, or independently reproduced accuracy result. It does not establish investment performance.</p><p>The next artifact should pair a report and workbook with their source documents and validation log. A reviewer should be able to trace a reported value, a derived value, and an assumption; inspect an intentionally failing case; and distinguish structural validity from analytical judgment.</p>"
+            "html": "<p>Python and openpyxl build a three-statement, driver-based model from XBRL actuals, with a selector for bull, base, and bear. The model reasons about assumptions; code builds every formula. A validator then checks the accounting identities, segment totals, free cash flow, and any broken formulas.</p><p>One caveat: the balance sheet balances because a plug line (other non-current assets) forces it to. So \"it balances\" proves very little on its own. I want the model to show how large that plug gets, because a big plug means the forecasts don't actually hang together.</p>"
+          }
+        ],
+        [
+          "What it has and hasn't shown",
+          {
+            "html": "<p>The repository has initiation reports for six companies (AAPL, BKNG, GOOGL, NFLX, NVDA, and ON), each between about 2,500 and 6,300 words, plus 20+ unit tests for the checks and the model output. Five more tickers have valuation inputs but no reports yet.</p><p>What it doesn't have is any measure of whether the reports are right or useful. A forecast-backtest harness exists, but most of its results are still empty. The language filter also misses things: some reports still read more promotional than I'd like.</p><p>Next, I want to grade a handful of reports against their source documents by hand, show a failed check as a warning instead of a rating change, and publish one report and workbook with links back to every source.</p>"
           }
         ]
       ],
       "writeupDate": "2026-11-09",
       "writeupDateLabel": "November 9, 2026",
       "layout": "report",
-      "updatedDate": "2026-11-16",
-      "updatedDateLabel": "November 16, 2026"
+      "updatedDate": "2026-12-16",
+      "updatedDateLabel": "December 16, 2026"
     },
     {
       "slug": "clarity-financial-intelligence-rag",
-      "title": "Clarity 3.1: retrieval choices and measured limits",
+      "title": "Clarity 3.1: what my evaluation actually showed",
       "category": "Retrieval & evaluation",
       "date": "",
       "status": "Technical writeup",
-      "summary": "A financial question-answering prototype with structured metric tools, transcript retrieval, and bounded tool use. Project evaluations show improvements alongside weak categories that still need work.",
+      "summary": "A Q&A app over earnings calls that sends number questions to structured data and everything else to transcript search. It got much faster. Whether it got more accurate is murkier than the headline number suggests.",
       "project": "clarity-3-1",
       "sections": [
         [
           "What I built",
           {
-            "html": "<p>Clarity separates exact financial metrics from earnings-call narrative. Revenue, EPS, gross margin, and free cash flow come from structured JSON lookups. Strategy, guidance, and management commentary come from retrieved transcript passages.</p><p>Claude selects metric lookup, multi-quarter lookup, transcript search, or growth calculation. Concurrent tool calls run in parallel, with a limit of four iterations and six calls per request. Missing evidence can produce “Not found in provided sources.” The described corpus covers ten technology companies, FY2020–FY2025, with 571 transcript files and 11,929 vectors.</p>"
+            "html": "<p>Clarity answers questions on about 240 earnings calls from ten companies: AAPL, AMD, AMZN, AVGO, CRM, GOOGL, META, MSFT, NVDA, and ORCL. The calls run from fiscal 2019 into fiscal 2026, though coverage is uneven: Nvidia has 11 quarters, Microsoft 29.</p><p>The idea is to send each question to the right source. Revenue, EPS, gross margin, and free cash flow come from structured JSON, so the numbers are exact. Strategy, guidance, and anything management said comes from the transcripts, with prepared remarks and Q&A stored separately.</p><p>Claude picks the tools: single- and multi-quarter metric lookups, a growth calculator, transcript search, and a list of available data. It can run up to four rounds of tool calls per question, six calls in total, in parallel. It's told to answer \"Not found in provided sources\" when the evidence isn't there. Answers stream back with the sources they used.</p>"
           }
         ],
         [
-          "Two evaluations, different questions",
+          "Hybrid search, and the test that went against it",
           {
-            "html": "<p>A ten-query December 2025 retrieval comparison used an LLM judge with a one-to-five rubric. Dense retrieval won five cases, hybrid won two, and three tied. Average retrieval latency was 425 ms for dense and 248 ms for hybrid. Hybrid helped on exact periods and named entities; dense performed better on broad strategy questions.</p><p>A separate project performance comparison reports total latency moving from 19.5 to 8.8 seconds, relevance from 77.3% to 82.1%, faithfulness from 77.0% to 89.5%, and accuracy from 65.0% to 79.5%. The evaluation dashboard uses a fixed golden dataset. Its size, scoring details, and a reproducible export are not included here.</p><p>Parallel tool execution and asynchronous file I/O contributed to latency gains, alongside removal of an artificial streaming delay. The reported total improvement therefore cannot be attributed entirely to retrieval or model efficiency.</p>"
+            "html": "<p>Transcript search combines Voyage voyage-3.5 embeddings with a sparse keyword vector in Pinecone. The sparse side is BM25-style term weighting without the IDF part, so it isn't true BM25. I added it because exact terms matter here: product names like MI300, tickers, specific fiscal quarters.</p><p>In December 2025 I tested dense-only against hybrid retrieval on ten questions, with Claude scoring each result from one to five. Dense won five, hybrid won two, and three tied. Hybrid did better on exact periods and named products, and dense did better on broad strategy questions.</p><p>That test isn't a clean verdict either way. It used OpenAI embeddings rather than Voyage, and the two indexes held different data (about 28,000 vectors against 4,600), which also explains most of hybrid's faster retrieval. I kept hybrid in the app, but I can't claim it beats dense search.</p>"
           }
         ],
         [
-          "Where the answers still fail",
+          "Faster, yes. More accurate, not clearly",
           {
-            "html": "<p>The December 10, 2025 evaluation reports accuracy ranges of 30–60% for cross-company comparisons and 20–60% for executive commentary and guidance. These category results materially qualify the aggregate score.</p><p>Documented failure modes include wrong content type, adjacent-quarter confusion, missing coverage, and weak speaker attribution. The system resolves the latest available quarter per ticker and surfaces fiscal-period mismatches. Prepared remarks and Q&A are chunked separately, using 1,500-character chunks with 200-character overlap.</p>"
+            "html": "<p>The evaluation harness runs a fixed set of questions through the full app, and Claude Opus 4.5 scores relevance, faithfulness, and accuracy from zero to one. Between December 3 and December 10, 2025:</p><p>Average response time fell from <strong>19.5s to 8.8s</strong>. That gain is real and mostly engineering. Tool calls run in parallel, the intent step went from 4.7 seconds to almost nothing, and I removed an artificial delay in streaming. Faithfulness, meaning whether answers stick to the retrieved sources, rose from 77% to between 85 and 90%.</p><p>Accuracy is the number to be careful with. It went from 65% to 79.5%, but the question set changed in between, from 15 questions to 21. Ten of the new ones are questions the app should refuse, and it gets those almost all right. On the 11 questions with real answers, accuracy was 62.7%, about where it started. The 79.5% was also the best of eleven runs that day.</p>"
           }
         ],
         [
-          "What the evidence supports",
+          "Where it still gets things wrong",
           {
-            "html": "<p>The results support investigating intent-based routing. Ten queries do not establish that it generalizes across the corpus, and the reported measurements have not been independently reproduced here.</p><p>The next evaluation should use a larger held-out set with human-checked expected answers and explicit category definitions. Compare routed, dense-only, and hybrid-only retrieval on the same questions; report answer quality, missing-evidence behavior, latency, and cost together.</p>"
+            "html": "<p>Cross-company comparisons are the weakest area, mostly because companies' fiscal calendars don't line up. Nvidia's fiscal year ends in January, so its \"Q3\" isn't Apple's \"Q3\". Guidance and executive commentary are next. In the latest run those categories scored between 0.2 and 0.6, but each has only one or two questions, so treat them as examples rather than rates.</p><p>The failure modes I see most: pulling the wrong kind of content, mixing up adjacent quarters, missing coverage for a company or period, and attributing a quote to the wrong speaker.</p>"
+          }
+        ],
+        [
+          "What I'd do next",
+          {
+            "html": "<p>Build a bigger question set with answers I've checked by hand, keep it fixed between runs, and report answerable questions separately from refusals. Rerun dense against hybrid on the same index with the same embeddings. Measure time to first token, which users notice more than total time.</p>"
           }
         ]
       ],
       "writeupDate": "2026-11-09",
       "writeupDateLabel": "November 9, 2026",
       "layout": "report",
-      "updatedDate": "2026-11-16",
-      "updatedDateLabel": "November 16, 2026"
+      "updatedDate": "2026-12-16",
+      "updatedDateLabel": "December 16, 2026"
     },
     {
       "slug": "h-company-french-tech-boston",
@@ -1043,19 +1055,25 @@
       "slug": "equity-research-agent",
       "name": "Equity Research Agent",
       "status": "Research prototype",
+      "url": "https://bme-equity-research-agent.vercel.app",
+      "urlLabel": "Open the app",
+      "repository": "https://github.com/bme3412/equity-research-agent",
       "audience": "Researchers maintaining company coverage across earnings cycles.",
-      "contribution": "Built focused extraction, evidence labels, quarterly assessments, thesis history, report generation, and code-generated financial workbooks.",
-      "evidence": "Implementation notes describe connected research artifacts and workbook checks. A sample report, workbook, and reproducible quality evaluation are not included in this portfolio.",
-      "nextEvidence": "Publish a source-linked report and workbook, audit the balancing plug, and distinguish failed validation from a neutral investment assessment."
+      "contribution": "Built the extraction steps, quarterly assessments, rolling thesis, report generator, deterministic checks, and the Excel model builder.",
+      "evidence": "Initiation reports for AAPL, BKNG, GOOGL, NFLX, NVDA, and ON are in the repository, with 20+ unit tests. There is no evaluation of report quality yet.",
+      "nextEvidence": "Grade a few reports against their source documents by hand, and show a failed check as a warning instead of a Hold rating."
     },
     "clarity-3-1": {
       "slug": "clarity-3-1",
       "name": "Clarity 3.1",
       "status": "Evaluated prototype",
+      "url": "https://bme-clarity-3.vercel.app",
+      "urlLabel": "Open the app",
+      "repository": "https://github.com/bme3412/clarity-3.1",
       "audience": "Researchers asking questions across company earnings materials.",
-      "contribution": "Built intent-based retrieval, structured metric tools, bounded tool use, and an evaluation framework for answer quality and latency.",
-      "evidence": "December 2025 project measurements report accuracy improving from 65.0% to 79.5%. The separate dense-versus-hybrid experiment contains only ten queries.",
-      "nextEvidence": "Run a larger held-out evaluation with human-checked answers, category-level scores, and a comparison of routing against fixed retrieval strategies."
+      "contribution": "Built the tool-calling chat, the structured metrics data, the hybrid transcript index, streaming with sources, and the evaluation harness.",
+      "evidence": "Average response time fell from 19.5s to 8.8s across my evaluation runs. An LLM judge scored faithfulness at 77% before and 85 to 90% after.",
+      "nextEvidence": "Build a larger, fixed question set with hand-checked answers, and compare hybrid and dense search on the same index."
     },
     "march-madness": {
       "slug": "march-madness",

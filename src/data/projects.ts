@@ -215,16 +215,20 @@ const allProjects: Project[] = [
     githubUrl: "https://github.com/bme3412/equity-research-agent",
     details: {
       summary:
-        "Multi-agent system that processes earnings transcripts, IR decks, and SEC filings into institutional-quality initiation reports. Features a 6-phase reality-check pipeline with truth-tagged metrics, kill-switch thresholds, and deterministic claim verification.",
+        "A pipeline that keeps coverage on a company across earnings calls and writes an initiation report and Excel model, with plain code checking the numbers the model produces.",
       builtWith:
-        "Python 3.12, FastAPI, React 19, TypeScript, Gemini 2.5 Flash/Pro, Claude Sonnet 4.6 (streaming + extended thinking), SEC XBRL API, Financial Modeling Prep API, openpyxl, PyMuPDF, Zustand, TanStack Query",
+        "Python, FastAPI, React, TypeScript, Claude, Gemini, SEC XBRL, openpyxl",
       problem:
-        "Institutional equity research requires manually processing hundreds of pages of earnings transcripts, SEC filings, and investor presentations every quarter. LLM-generated financial analysis compounds this with its own failure modes: unverifiable claims presented as fact, promotional tone, internal inconsistencies, and no audit trail — making raw LLM output unsuitable for institutional use.",
+        "Covering a company means carrying last quarter into this one: revised guidance, a metric that quietly stopped being reported, a change in tone. Language models can summarize one call, but they don't keep that history, and they state guesses as facts.",
       modalDetail:
-        "Built a five-stage additive coverage pipeline — Discovery → Parsing → Quarterly Assessment → Rolling Thesis (activates at Q5) → Initiation Report — where each quarter's data compounds into a richer thesis. Transcripts are auto-fetched from the FMP API and run through four parallel extraction functions (guidance, numbers, sentiment, risks), each using a focused prompt optimized for that data type rather than a single mega-prompt.\n\nThe initiation report generator runs a 6-phase Reality Check System before, during, and after LLM generation. Phase 0 classifies the business model archetype (e.g. ota_marketplace, b2b_saas, ads_platform) and loads the corresponding Reality Check Spec — defining north-star KPIs, kill-switch thresholds, and margin expectations for that archetype. Subsequent phases run deterministic sanity checks (YoY math verification, margin reconciliation within 2pp), LLM claim cross-examination that generates alternative explanations for every positive management claim, and a structural audit for omitted metrics and peer data gaps. A post-processor enforces rating downgrades (Buy → Hold) and conviction changes when kill-switches fire — it rewrites the report header deterministically rather than relying on the model obeying a soft instruction. Every number in the output carries a truth tag: [Reported], [MgmtStated], [Derived], or [Assumption]. Coverage universe: AAPL, AMZN, BKNG, CRM, GOOGL, MDB, MSFT, NFLX, NVDA, ON, TSLA.",
+        "Four focused LLM calls pull guidance, numbers, sentiment, and risks from each transcript in parallel. Each quarter gets an assessment, and after five quarters a rolling thesis takes over. Before the report is written, the company is classified by business model, which sets the KPIs and red flags to check. Plain code then compares management's growth figures with SEC XBRL data and reconciles margins. Numbers are tagged Reported, MgmtStated, Derived, or Assumption, and Python builds a three-statement Excel model with bull, base, and bear cases.",
       impact:
-        "Generates 3,500–4,500 word initiation reports with full audit trails, truth-tagged metrics, and Bull/Base/Bear scenario modeling with explicit EPS math. The SSE streaming architecture delivers real-time text deltas for Anthropic and a full-report event for Gemini — with a ThreadPoolExecutor preventing async loop blocking. Deployed on Render (backend) and Vercel (frontend) with Excel model export via XBRL CompanyFacts data.",
-      screenshots: ["/screenshots/equity-research-agent.png"],
+        "Initiation reports for AAPL, BKNG, GOOGL, NFLX, NVDA, and ON (about 2,500 to 6,300 words each), plus 20+ unit tests. I haven't measured report quality yet. Red flags currently force a Hold rating, which treats a failed check as a neutral view; separating the two is the next fix.",
+      screenshots: ["/screenshots/equity-research-agent-memo.png"],
+      media: [
+        { type: "image", src: "/screenshots/equity-research-agent-memo.png", alt: "Illustration of the research flow: an earnings transcript, IR deck, SEC filing and market data feed a memo (thesis, KPIs, valuation, price target, linked evidence) that becomes an initiation report. Placeholder company and figures.", width: 394, height: 344 },
+        { type: "image", src: "/screenshots/equity-research-agent.png", alt: "Equity Research Agent app: the coverage list with price targets and bull, base and bear cases per company.", width: 2822, height: 1198 },
+      ],
     },
   },
   {
@@ -236,15 +240,18 @@ const allProjects: Project[] = [
     iconKey: "database",
     details: {
       summary:
-        "Production-grade hybrid RAG system for financial analysis. Ask natural language questions across 240+ tech company earnings transcripts — get cited, grounded answers with structured financial data. Achieved 60% reduction in research preparation time.",
-      builtWith: "Next.js, JavaScript, Voyage AI, Pinecone, Claude (Anthropic), hybrid RAG (dense + BM25)",
+        "Ask questions about earnings calls from ten big tech companies. Exact figures come from structured data, everything else from transcript search, and Claude picks which to use. Response time fell from 19.5s to 8.8s in my evaluation runs.",
+      builtWith: "Next.js, TypeScript, JavaScript, Claude (tool use), Voyage AI, Pinecone, Langfuse",
       problem:
-        "Dense vector search alone misses the exact financial terms that matter most: product names like 'MI300' or 'Blackwell', specific metrics like 'gross margin expansion', or ticker symbols. Standard RAG systems trade semantic understanding for keyword precision — or vice versa.",
+        "Transcript search is bad at exact numbers, and a financial database can't tell you what management said about strategy. Most earnings questions need both, and the answer has to admit when the evidence isn't there.",
       modalDetail:
-        "Built a hybrid search pipeline combining Voyage voyage-3.5 dense embeddings (1024-dim) with BM25 sparse vectors over 11,929 indexed chunks from 571 transcript files. Claude uses tool-use to dynamically select between structured financial queries (get_financial_metrics), semantic transcript search, and growth rate calculations depending on query type. Responses stream token-by-token via SSE with citations and source scores.",
+        "Claude has five tools: single- and multi-quarter metric lookups, a growth calculator, transcript search, and a data listing. It runs up to four rounds of tool calls per question, in parallel, and is told to say \"Not found in provided sources\" when it can't support an answer. Transcript search combines Voyage embeddings with a keyword-style sparse vector in Pinecone over about 240 calls, and answers stream with the sources they used.",
       impact:
-        "60% reduction in research preparation time. Hybrid search achieves faithfulness 0.85 / relevance 0.88 — a ~7pp lift over dense-only baseline. Time to first token ~1.5s. Covers AAPL, AMD, AMZN, AVGO, CRM, GOOGL, META, MSFT, NVDA, ORCL across FY2020–FY2025.",
-      screenshots: ["/screenshots/clarity-llm.png"],
+        "Across my evaluation runs, average response time fell from 19.5s to 8.8s, and LLM-judged faithfulness rose from 77% to 85 to 90%. The question set was small (15 to 21 questions), and on questions with real answers accuracy stayed around 63 to 65%. In a separate 10-question test, plain dense search beat hybrid 5 to 2, so I don't claim hybrid is better.",
+      screenshots: ["/screenshots/clarity-3-1-card.png"],
+      media: [
+        { type: "image", src: "/screenshots/clarity-3-1-wide.png", alt: "Clarity 3.1 home screen: Big Tech Earnings Intelligence, ten company tickers, a question box, and example questions.", width: 1540, height: 1100 },
+      ],
     },
   },
   {

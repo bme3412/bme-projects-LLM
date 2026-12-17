@@ -95,9 +95,7 @@ a {
 /* Mono font reserved for labels, tags, and code only */
 .projects-title,
 .project-index,
-.project-built-with,
 .project-tagline,
-.modal-built-with,
 .modal-label,
 .project-tag {
   font-family: var(--font-mono), "JetBrains Mono", monospace;
@@ -739,11 +737,25 @@ a {
   gap: 0.45rem;
 }
 
-.project-built-with {
-  font-size: 0.7rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: rgba(32, 38, 63, 0.65);
+.project-built-with,
+.tech-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-sans), "DM Sans", system-ui, sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: rgba(32, 38, 63, 0.75);
+}
+
+.project-built-with li:not(:last-child)::after,
+.tech-list li:not(:last-child)::after {
+  content: "·";
+  margin: 0 0.45rem;
+  color: rgba(32, 38, 63, 0.35);
 }
 
 .project-actions {
@@ -1127,11 +1139,6 @@ button.project-action:hover {
 
 .modal-built-with {
   margin: 1.35rem 0 0;
-  font-size: 0.72rem;
-  line-height: 1.7;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(32, 38, 63, 0.6);
 }
 
 @media (max-width: 900px) {

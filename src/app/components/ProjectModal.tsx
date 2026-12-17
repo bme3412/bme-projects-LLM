@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { projectMedia, type Project, type ProjectMedia } from "@/data/projects";
+import { TechList } from "./TechList";
 
 type ModalProps = {
   projects: Project[];
@@ -155,10 +156,10 @@ export function ProjectModal({ projects, index, onNavigate, onClose }: ModalProp
             </section>
           </div>
 
-          <p className="modal-built-with">
+          <div className="modal-built-with">
             <span className="modal-label">Built with</span>
-            {details.builtWith}
-          </p>
+            <TechList className="tech-list" text={details.builtWith} />
+          </div>
         </div>
       </div>
     </div>,
