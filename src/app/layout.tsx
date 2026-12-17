@@ -23,7 +23,7 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Brendan Erhard - AI Builder",
+  title: "Brendan - AI Builder",
   description:
     "A single-view dashboard showcasing Brendan’s systems-heavy product work.",
 };

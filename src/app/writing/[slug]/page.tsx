@@ -35,7 +35,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const article = getArticle((await params).slug);
   if (!article) return {};
-  return { title: `${article.title} - Brendan Erhard`, description: article.summary };
+  return { title: `${article.title} - Brendan`, description: article.summary };
 }
 
 export default async function ArticlePage({

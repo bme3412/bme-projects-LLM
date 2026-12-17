@@ -11,7 +11,7 @@ Personal portfolio for Brendan — Senior Analyst, Global Technology Equity Stra
 A single-page portfolio built to communicate two things quickly:
 
 1. **Who I am** — finance background, AI engineering skillset, what I'm looking for
-2. **What I've built** — 13 projects spanning RAG systems, AI agents, financial analysis tools, and more
+2. **What I've built** — 17 projects spanning RAG systems, AI agents, financial analysis tools, and more
 
 ---
 
@@ -31,11 +31,17 @@ A single-page portfolio built to communicate two things quickly:
 
 | Project | Description |
 |---|---|
+| Cape Cod Traffic | Live Cape Cod travel app: bridge drive times, beaches, trip planner (~1,000 peak daily users) |
+| Celtics Resale Tracker | Bot that snapshots Celtics resale prices from days out until tip-off |
+| Hybrid Reranking Search | BM25, dense, fusion and reranking measured stage by stage on BEIR |
+| Ambio Daily | French-learning concept: listen, talk, read aloud |
+| March Madness ML Bracket | 3-model ensemble forecast, evaluated after the tournament (47/63 games) |
+| Traverse | Multi-agent visa-document review prototype (Anthropic Claude Code hackathon) |
+| 30 Days of Agentic AI | 30-day agent-engineering curriculum with daily log and progress tracking |
 | Equity Research Agent | AI agent for institutional equity research with 6-phase reality-check pipeline |
 | Clarity 3.1 | Hybrid RAG system (dense + BM25) over 240+ earnings transcripts |
 | AI DCF Model | Real-time DCF valuation engine with LLM-powered investment analysis |
 | Big Tech Co-Pilot | RAG pipeline over 240 earnings calls across Mega Cap Tech |
-| Traverse | AI visa auditor — 37,830 corridors, 40+ languages (Anthropic Hackathon) |
 | Tariff Tracker | Structured analysis of 150 Q1 2025 earnings calls for tariff exposure |
 | Software Deep Dive | Semantic Q&A over 100+ Q2 2025 software earnings calls |
 | GenAI/LLM Crash Course | 10-module self-paced curriculum with AI-generated quizzes |

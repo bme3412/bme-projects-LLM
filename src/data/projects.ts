@@ -1,6 +1,10 @@
 export type Project = {
   title: string;
-  href: string;
+  href?: string;
+  /** Shown on the card, e.g. "Dec 2026". */
+  date?: string;
+  /** Slug of a /writing/[slug] article about this project. */
+  articleSlug?: string;
   githubUrl?: string;
   iconKey?: string;
   details: {
@@ -14,6 +18,127 @@ export type Project = {
 };
 
 export const projects: Project[] = [
+  {
+    title: "Cape Cod Traffic",
+    href: "https://cape-cod-traffic.com/",
+    date: "Summer 2026",
+    articleSlug: "scaling-cape-cod-traffic",
+    iconKey: "map",
+    details: {
+      summary:
+        "A live Cape Cod travel app combining bridge drive times, beach discovery, and trip planning. Summer usage shaped the work on data freshness, collection costs, and reliable recommendations.",
+      builtWith:
+        "Next.js, React, TypeScript, Tailwind CSS, Supabase, Google Routes API, NOAA, PostHog, Vercel",
+      problem:
+        "Cape Cod visitors have to decide when to leave, where to go, and what to do around bridge traffic that swings by the hour. That information is scattered across traffic apps, beach sites, and local knowledge.",
+      modalDetail:
+        "Brings Sagamore and Bourne bridge drive times, typical traffic patterns, beach discovery, and trip planning into one website. Built the traffic dashboard, beach catalog, conversational planner, and scheduled data collection with spending controls. The site labels current measurements, historical patterns, and fallback readings, and credits Google Routes for drive-time readings.",
+      impact:
+        "PostHog charts show summer usage peaking at roughly 1,000 daily and 1,800 weekly active users (approximate chart readings). Next: measure returning visitors and how often the planner helps complete a trip plan.",
+      screenshots: ["/screenshots/cape-cod-home-preview.webp"],
+    },
+  },
+  {
+    title: "Celtics Resale Tracker",
+    date: "Dec 2026",
+    articleSlug: "celtics-resale-tracker",
+    iconKey: "chart",
+    details: {
+      summary:
+        "A bot that snapshots every Celtics resale listing on a schedule that gets denser toward tip-off, then compares snapshots listing by listing. It tests the Boston rule of thumb that you should always wait until game day to buy.",
+      builtWith:
+        "Shell, Python, Gametime API, DuckDB, Parquet",
+      problem:
+        "Boston fans swear you should wait until game day to buy resale tickets. Nobody had the data to check: prices change by the minute and marketplaces don't keep history.",
+      modalDetail:
+        "A shell script pulls every listing for a game from the JSON API behind Gametime's mobile app, once a day before the game and about seven times on game day, down to ten minutes before tip. Each snapshot is appended to DuckDB and a Parquet file, seats are grouped into classes, and listings are matched across snapshots by the marketplace's own IDs to find new, sold, and repriced listings.",
+      impact:
+        "For the Hornets on December 2, the cheapest seat fell from $55 three days out to $22 one minute before tip, and 79% of tickets were gone. For a Sixers preseason game, the cheapest balcony seat roughly doubled in the last three hours as listings fell from 188 to 6. Waiting is only half right.",
+      screenshots: ["/screenshots/celtics-resale-hornets-line.jpg"],
+    },
+  },
+  {
+    title: "Hybrid Reranking Search",
+    githubUrl: "https://github.com/bme3412/dynamic-context-assembler/tree/main/02-hybrid-rerank-search",
+    date: "Dec 2026",
+    articleSlug: "hybrid-rerank-search",
+    iconKey: "search",
+    details: {
+      summary:
+        "A retrieval engine that runs BM25, dense pgvector search, rank fusion, and a cross-encoder reranker as separate stages, and shows what each one found and what it cost. An ablation over two labelled benchmarks measures which stages earn their place.",
+      builtWith:
+        "Python, FastAPI, Postgres + pgvector, BM25, bge-small, MiniLM cross-encoder, Next.js, BEIR",
+      problem:
+        "Hybrid search and reranking are standard advice for retrieval, but each stage adds latency and complexity. Few teams measure whether each stage actually helps on their own data.",
+      modalDetail:
+        "BM25 and a bge-small embedding search over pgvector each return 100 candidates. Reciprocal rank fusion (k=60) merges the lists, and a MiniLM cross-encoder rereads the top 10, 25, or 50. Every search returns a trace of each stage's ranked list and timing. A FastAPI service and Next.js page show where each result ranked at every stage, and an evaluation harness runs the pipeline over BEIR's FiQA and SciFact with nDCG@10, MRR@10, recall, and latency.",
+      impact:
+        "On FiQA, dense search alone scored 0.369 nDCG@10 and fusing in BM25 lowered it to 0.331. On SciFact, fusion won at 0.720. The reranker never beat the best configuration without it, at 30 to 50 times the latency. The harness agrees with published BEIR baselines.",
+      screenshots: ["/screenshots/hybrid-search-results.jpg"],
+    },
+  },
+  {
+    title: "Ambio Daily",
+    href: "https://claude.ai/artifact/LewfuThKkyP7ze5fanRBXC",
+    date: "Nov 2026",
+    articleSlug: "ambio-ai-language-partner",
+    iconKey: "globe",
+    details: {
+      summary:
+        "A French-learning concept that connects a daily story to conversation and reading aloud. The recorded demo shows vocabulary support, corrections, and expressions carried between activities.",
+      builtWith:
+        "Claude artifact (interactive concept), recorded video demo",
+      problem:
+        "Intermediate language learners practice listening, speaking, and pronunciation in separate apps, so new expressions rarely carry from one activity into the next.",
+      modalDetail:
+        "Designed a daily Listen → Talk → Speak routine for B1–B2 French learners: listen to an episode, discuss it with an AI tutor, and practice reading aloud, with saved expressions, conversation recaps, and daily progress, supported by English translations and explanations.",
+      impact:
+        "An 86-second recorded demo and an interactive concept show the intended experience (the concept requires a Claude sign-in). Tutoring quality, pronunciation feedback, and learning outcomes have not been evaluated yet.",
+      screenshots: ["/screenshots/ambio-home-preview.webp"],
+    },
+  },
+  {
+    title: "March Madness ML Bracket",
+    href: "https://bme-march-madness-2026.vercel.app/",
+    githubUrl: "https://github.com/bme3412/march-madness-2026",
+    date: "Mar 2026",
+    articleSlug: "how-our-march-madness-model-works",
+    iconKey: "chart",
+    details: {
+      summary:
+        "A pre-tournament forecast evaluated against 63 actual games. The ensemble predicted 47 winners, matched a simpler model on accuracy, and exposed defects in the simulation and explanation layer.",
+      builtWith:
+        "Next.js, Python, scikit-learn, XGBoost, LightGBM, pandas, NumPy, Kaggle API",
+      problem:
+        "Most brackets rest on gut feel and surface-level stats. The goal was a real probabilistic forecast, then an honest check of the archived predictions after the games were played.",
+      modalDetail:
+        "Historical basketball features feed logistic regression, XGBoost, and LightGBM. A matchup probability matrix drives 10,000 tournament simulations and an interactive bracket. The postmortem separates game forecasts from the original bracket picks, and documents an incorrect semifinal mapping, illustrative frontend feature values, and inconsistencies between stored artifacts.",
+      impact:
+        "The archived forecasts selected 47 of 63 actual-game winners (74.6%), with a Brier score of 0.1701. The original bracket got 45 of 63 winning slots right and missed the champion. Next: walk-forward validation and one versioned prediction record behind the interface.",
+      screenshots: ["/screenshots/march-madness-2026.png"],
+    },
+  },
+  {
+    title: "Traverse",
+    href: "https://bme-traverse.vercel.app",
+    githubUrl: "https://github.com/bme3412/traverse",
+    date: "Feb 2026",
+    articleSlug: "claude-code-opus-4-6-hackathon",
+    iconKey: "shield",
+    details: {
+      summary:
+        "A visa-document review prototype that researches requirements, extracts document facts, and proposes fixes for missing or contradictory information. Built at the Anthropic Claude Code hackathon; demonstrations use synthetic applicant profiles.",
+      builtWith:
+        "Next.js, TypeScript, Claude Opus 4.6, Anthropic, Vercel",
+      problem:
+        "Visa applicants submit document sets where missing information or contradictions between documents, often in different languages, can cause preventable refusals.",
+      modalDetail:
+        "Research, Document Intelligence, and Advisory agents coordinate through a TypeScript orchestrator, and results stream to the interface. Cached requirements are the default; live search is configurable.",
+      impact:
+        "The repository documents a three-agent prototype using synthetic profiles. It does not yet establish validated coverage by corridor or language, or measured error-detection accuracy. Next: evaluate a defined corridor and document set, recording missed issues and false alarms.",
+      screenshots: ["/screenshots/traverse.png"],
+    },
+  },
   {
     title: "30 Days of Agentic AI",
     href: "https://gen-ai-30-days.vercel.app/",
@@ -30,24 +155,6 @@ export const projects: Project[] = [
       impact:
         "Transforms scattered AI agent resources into a systematic 30-day learning path with daily accountability checkpoints and a portfolio of implemented patterns.",
       screenshots: ["/screenshots/30-days-agentic-ai.jpg"],
-    },
-  },
-  {
-    title: "March Madness ML Bracket",
-    href: "https://bme-march-madness-2026.vercel.app/",
-    githubUrl: "https://github.com/bme3412/march-madness-2026",
-    iconKey: "chart",
-    details: {
-      summary:
-        "ML-powered NCAA bracket predictor using a 3-model ensemble with Monte Carlo simulation. Trained on 5.8M rows of historical data across 73 datasets.",
-      builtWith: "Next.js, Python, scikit-learn, XGBoost, LightGBM, pandas, NumPy, Kaggle API",
-      problem:
-        "March Madness brackets are notoriously unpredictable — most people rely on gut feelings, team loyalty, or surface-level stats. There's no accessible tool that combines rigorous ML modeling with an interactive bracket experience.",
-      modalDetail:
-        "Built a 3-model ensemble using inverse-Brier weighting: Logistic Regression (69.4% accuracy, 36.2% weight), XGBoost (67.2%, 32.1% weight), and LightGBM (66.8%, 31.7% weight). Engineered 91 features including offensive/defensive efficiency per 100 possessions, margin-of-victory adjusted Elo ratings with 33% season regression, and recent performance metrics. Validated using Leave-One-March-Out cross-validation across 17 tournament years (2008-2025, excluding 2020). Monte Carlo simulation runs 10,000 tournaments to generate championship and Final Four probabilities. Data pipeline integrates 73 datasets: 35 Kaggle CSVs plus 38 external sources (KenPom, Barttorvik, FiveThirtyEight, Heat Check, AP polls).",
-      impact:
-        "Generates pairwise matchup probabilities, championship odds, and Final Four advancement rates backed by 5.8M rows of historical data. The ensemble achieves a Brier score of 0.198 on the best-performing model — competitive with top Kaggle submissions.",
-      screenshots: ["/screenshots/march-madness-2026.png"],
     },
   },
   {
@@ -120,24 +227,6 @@ export const projects: Project[] = [
       impact:
         "Turns a multi-hour manual research task into a sub-30-second query. Users can cross-reference multiple companies and time periods in a single question — something impossible with traditional search.",
       screenshots: ["/screenshots/investment-copilot-preview.png"],
-    },
-  },
-  {
-    title: "Traverse",
-    href: "https://bme-traverse.vercel.app",
-    githubUrl: "https://github.com/bme3412/traverse",
-    iconKey: "shield",
-    details: {
-      summary:
-        "AI-powered visa application auditor covering 37,830 travel corridors in 40+ languages. Three Claude Opus 4.6 agents review documents like an experienced immigration team — catching the errors that cause preventable rejections. Built for the Anthropic Claude Code Hackathon (selected from 500 of 13,000 applicants).",
-      builtWith: "Next.js, TypeScript, Claude Opus 4.6, Anthropic, Vercel",
-      problem:
-        "1 in 4 visa applications gets refused — and most rejections are preventable. Incomplete forms, missing documents, and cross-lingual contradictions that the applicant never noticed. There's no tool that reviews your application the way an experienced immigration professional would.",
-      modalDetail:
-        "Built three coordinated AI agents on Claude Opus 4.6: a Research Agent that searches live government sources for corridor-specific requirements, a Document Intelligence Agent that reads uploaded documents in any language using vision and cross-references them for contradictions, and an Advisory Agent that synthesizes findings into prioritized, actionable fixes. Results stream in real time via SSE. Covers all 37,830 global travel corridors and reads documents in 40+ languages. Built for the Anthropic Claude Code Hackathon.",
-      impact:
-        "Selected for the Anthropic Claude Code Opus 4.6 Hackathon — 500 participants from 13,000 applicants. Demo catches real cross-lingual contradictions: a Hindi employment certificate stating ₹85K/month while the English cover letter shows a different salary and employment type — exactly the kind of contradiction that triggers visa denials.",
-      screenshots: ["/screenshots/traverse.png"],
     },
   },
   {

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
+import Link from "next/link";
 import type { Project } from "@/data/projects";
 
 type ModalProps = {
@@ -69,14 +70,23 @@ export function ProjectModal({ project, onClose }: ModalProps) {
           <div>
             <p className="project-index modal-index">Case Study</p>
             <h2 id={titleId}>{project.title}</h2>
-            <a
-              className="modal-cta"
-              href={project.href}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Visit build ↗
-            </a>
+            <div className="modal-ctas">
+              {project.href && (
+                <a
+                  className="modal-cta"
+                  href={project.href}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Visit build ↗
+                </a>
+              )}
+              {project.articleSlug && (
+                <Link className="modal-cta" href={`/writing/${project.articleSlug}`}>
+                  Read the writeup →
+                </Link>
+              )}
+            </div>
           </div>
         </header>
 

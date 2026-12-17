@@ -255,6 +255,9 @@ export function ProjectsSection() {
                     <div>
                       <span className="project-index">
                         {String(index + 1).padStart(2, "0")}
+                        {project.date && (
+                          <span className="project-date"> · {project.date}</span>
+                        )}
                       </span>
                       <h3 className="project-title">{project.title}</h3>
                     </div>
@@ -269,6 +272,14 @@ export function ProjectsSection() {
                       >
                         Project details
                       </button>
+                      {project.articleSlug && (
+                        <Link
+                          className="project-action"
+                          href={`/writing/${project.articleSlug}`}
+                        >
+                          Writeup
+                        </Link>
+                      )}
                       {project.githubUrl && (
                         <a
                           className="project-action project-action-github"
