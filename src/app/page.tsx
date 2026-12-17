@@ -60,23 +60,12 @@ export default function Home() {
             </div>
 
             <div className="bio-copy">
-              <p>Senior Analyst covering $5B in global tech investments — building AI tools with LLMs, Python, and Next.js on the side.</p>
               <p>Looking for my next role in AI engineering.</p>
               <p className="bio-tagline">Welcome to my AI/LLM project portfolio.</p>
             </div>
           </div>
 
           <div className="bio-cta-area">
-            <a
-              className="resume-cta"
-              href="/Brendan-Erhard-Resume-3.2026.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <ResumeIcon />
-              View Resume
-            </a>
-
             <div
               className="contact-strip"
               role="group"
@@ -115,31 +104,6 @@ export default function Home() {
         <ProjectsSection />
       </main>
     </div>
-  );
-}
-
-function ResumeIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" role="img" aria-hidden="true">
-      <path
-        d="M5 2.5h7l3 3V17a.5.5 0 0 1-.5.5h-9A.5.5 0 0 1 5 17V2.5Z"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M12 2.5V5.5H15"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M7.5 9h5M7.5 11.5h5M7.5 14h3"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-      />
-    </svg>
   );
 }
 
