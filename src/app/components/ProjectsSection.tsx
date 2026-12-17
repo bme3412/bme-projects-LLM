@@ -20,7 +20,7 @@ import {
   DatabaseIcon,
   GitHubIcon,
 } from "@/app/icons";
-import { projects, type Project } from "@/data/projects";
+import { projects } from "@/data/projects";
 import { articles, listDate } from "@/data/writing";
 import { ProjectModal } from "./ProjectModal";
 
@@ -66,7 +66,7 @@ function ChevronDownIcon() {
 }
 
 export function ProjectsSection() {
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [showScrollHint, setShowScrollHint] = useState(true);
   // "/#writing" (used by the article pages' back links) opens the Writing tab.
@@ -87,7 +87,7 @@ export function ProjectsSection() {
       if (event.key !== "Escape") return;
       // Close only the topmost layer.
       if (lightboxSrc) setLightboxSrc(null);
-      else setSelectedProject(null);
+      else setSelectedIndex(null);
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
@@ -271,7 +271,7 @@ export function ProjectsSection() {
                       <button
                         className="project-action"
                         type="button"
-                        onClick={() => setSelectedProject(project)}
+                        onClick={() => setSelectedIndex(index)}
                       >
                         Project details
                       </button>
@@ -323,10 +323,12 @@ export function ProjectsSection() {
       </div>
       )}
 
-      {selectedProject && (
+      {selectedIndex !== null && (
         <ProjectModal
-          project={selectedProject}
-          onClose={() => setSelectedProject(null)}
+          projects={projects}
+          index={selectedIndex}
+          onNavigate={setSelectedIndex}
+          onClose={() => setSelectedIndex(null)}
         />
       )}
 

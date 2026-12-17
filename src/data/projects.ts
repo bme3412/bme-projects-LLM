@@ -16,8 +16,26 @@ export type Project = {
     modalDetail: string;
     impact: string;
     screenshots?: string[];
+    /** Popup gallery. Falls back to `screenshots` when absent. */
+    media?: ProjectMedia[];
   };
 };
+
+export type ProjectMedia =
+  | { type: "image"; src: string; alt: string; width?: number; height?: number }
+  | { type: "video"; src: string; poster: string; alt: string };
+
+/** Gallery items for the popup: `media` if set, else the screenshots as images. */
+export function projectMedia(project: Project): ProjectMedia[] {
+  return (
+    project.details.media ??
+    (project.details.screenshots ?? []).map((src, i) => ({
+      type: "image" as const,
+      src,
+      alt: `${project.title} screenshot ${i + 1}`,
+    }))
+  );
+}
 
 const allProjects: Project[] = [
   {
@@ -38,6 +56,13 @@ const allProjects: Project[] = [
       impact:
         "PostHog charts show summer usage peaking at roughly 1,000 daily and 1,800 weekly active users (approximate chart readings). Next: measure returning visitors and how often the planner helps complete a trip plan.",
       screenshots: ["/screenshots/cape-cod-home-preview.webp"],
+      media: [
+        {type: "image", src: "/screenshots/cape-cod-home-preview.webp", alt: "Cape Cod Traffic dashboard with bridge drive times and a Thursday-to-Saturday traffic heatmap.", width: 1272, height: 976},
+        {type: "image", src: "/writing-assets/cape-cod-landing.webp", alt: "Cape Cod Traffic landing page showing route selection, last measured bridge drive times, and an hourly traffic heatmap.", width: 1704, height: 1296},
+        {type: "image", src: "/writing-assets/cape-cod-beach-directory.webp", alt: "Cape Cod beach directory with natural-language search, preference filters, list and map views, and photo cards for individual beaches.", width: 1644, height: 1192},
+        {type: "image", src: "/screenshots/cape-cod-route-map.png", alt: "Route map from Boston South Station to Hyannis with Sagamore, Bourne and Hyannis drive-time options, a current drive-time card reading about 1 hour 28 minutes, and the beach directory below.", width: 1718, height: 1310},
+        {type: "image", src: "/writing-assets/cape-cod-posthog-usage.png", alt: "PostHog daily and weekly active user charts from July through November 2026, with summer peaks and lower fall usage.", width: 2400, height: 908},
+      ],
     },
   },
   {
@@ -57,6 +82,11 @@ const allProjects: Project[] = [
       impact:
         "For the Hornets on December 2, the cheapest seat fell from $55 three days out to $22 one minute before tip, and 79% of tickets were gone. For a Sixers preseason game, the cheapest balcony seat roughly doubled in the last three hours as listings fell from 188 to 6. Waiting is only half right.",
       screenshots: ["/screenshots/celtics-resale-hornets-line.jpg"],
+      media: [
+        {type: "image", src: "/writing-assets/celtics-resale-hornets-line.jpg", alt: "Line chart of the 10th-cheapest Celtics vs Hornets resale seat from Sunday to tip-off on Wednesday, December 2. It falls from $57 to $42 by game-day morning and to $29 one minute before tip, with a steep drop in the last minutes. A grey line for the cheapest listing ends at $22.", width: 1920, height: 1080},
+        {type: "video", src: "/writing-assets/celtics-resale-film.mp4", poster: "/writing-assets/celtics-resale-film-poster.jpg", alt: "A 32-second film drawing the price of the 10th-cheapest Celtics vs Hornets seat, snapshot by snapshot, from Sunday to one minute before tip"},
+        {type: "image", src: "/writing-assets/celtics-resale-hornets-wizards.jpg", alt: "Four panels comparing the Hornets and Wizards games on a log time axis from three days to one minute before tip. The cheapest balcony price falls from $55 to $22 for the Hornets and from $45 to $32 for the Wizards. Loge sideline floors end at $60 and $58. Balcony listings left fall to 58% of the game-day morning count for both games.", width: 1820, height: 1148},
+      ],
     },
   },
   {
@@ -77,6 +107,11 @@ const allProjects: Project[] = [
       impact:
         "On FiQA, dense search alone scored 0.369 nDCG@10 and fusing in BM25 lowered it to 0.331. On SciFact, fusion won at 0.720. The reranker never beat the best configuration without it, at 30 to 50 times the latency. The harness agrees with published BEIR baselines.",
       screenshots: ["/screenshots/hybrid-search-results.jpg"],
+      media: [
+        {type: "image", src: "/writing-assets/hybrid-search-results.jpg", alt: "The search page for “Why diversify stocks/investments?” with the hybrid pipeline and a top-50 rerank selected. The result header reads nDCG@10 0.503, 2 of 4 labelled answers in the top 10, first relevant result at #1, 4.41 seconds. The first result is labelled relevant and tagged BM25 –, Dense #13, RRF #40, up 39 after rerank.", width: 1600, height: 900},
+        {type: "video", src: "/writing-assets/hybrid-rerank-film.mp4", poster: "/writing-assets/hybrid-rerank-film-poster.jpg", alt: "A 60-second film following one FiQA question through BM25, dense search, rank fusion, and the cross-encoder, showing where each of the four correct answers ranked at every stage"},
+        {type: "image", src: "/writing-assets/hybrid-search-benchmark.jpg", alt: "Bar chart of nDCG@10 on FiQA for eight configurations, with a dashed line at BM25’s 0.232. Dense (pgvector HNSW) is highlighted as best at 0.369. Postgres FTS scores 0.019, hybrid RRF 0.331, BM25 then rerank 0.315, dense then rerank 0.355, and hybrid then rerank 0.344. Reranked rows take 2.43 to 2.62 seconds against 61 to 83 milliseconds without.", width: 1600, height: 562},
+      ],
     },
   },
   {
@@ -97,6 +132,10 @@ const allProjects: Project[] = [
       impact:
         "An 86-second recorded demo and an interactive concept show the intended experience (the concept requires a Claude sign-in). Tutoring quality, pronunciation feedback, and learning outcomes have not been evaluated yet.",
       screenshots: ["/screenshots/ambio-home-preview.webp"],
+      media: [
+        {type: "image", src: "/screenshots/ambio-home-preview.webp", alt: "Ambio Listen, Talk, and Speak experiences shown side by side on three phones.", width: 1900, height: 1202},
+        {type: "video", src: "/writing-assets/ambio-demo.mp4", poster: "/writing-assets/ambio-demo-poster.jpg", alt: "Ambio Daily recorded concept demo"},
+      ],
     },
   },
   {
@@ -118,6 +157,10 @@ const allProjects: Project[] = [
       impact:
         "The archived forecasts selected 47 of 63 actual-game winners (74.6%), with a Brier score of 0.1701. The original bracket got 45 of 63 winning slots right and missed the champion. Next: walk-forward validation and one versioned prediction record behind the interface.",
       screenshots: ["/screenshots/march-madness-2026.png"],
+      media: [
+        {type: "image", src: "/screenshots/march-madness-2026.png", alt: "March Madness ML Bracket app screenshot"},
+        {type: "image", src: "/writing-assets/march-madness-bracket.png", alt: "The March Madness 2026 prediction app: a four-region tournament bracket with Arizona selected as champion, teal advancing teams, and purple upset picks.", width: 1440, height: 1000},
+      ],
     },
   },
   {
@@ -139,6 +182,10 @@ const allProjects: Project[] = [
       impact:
         "The repository documents a three-agent prototype using synthetic profiles. It does not yet establish validated coverage by corridor or language, or measured error-detection accuracy. Next: evaluate a defined corridor and document set, recording missed issues and false alarms.",
       screenshots: ["/screenshots/traverse.png"],
+      media: [
+        {type: "image", src: "/screenshots/traverse.png", alt: "Traverse app screenshot"},
+        {type: "image", src: "/writing-assets/traverse-architecture.webp", alt: "Flowchart: the TypeScript orchestrator runs research and document extraction in parallel, combines their outputs for cross-document analysis, and passes findings to the Advisory Agent.", width: 1024, height: 1536},
+      ],
     },
   },
   {
