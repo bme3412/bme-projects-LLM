@@ -1,0 +1,1083 @@
+{
+  "articles": [
+    {
+      "slug": "hybrid-rerank-search",
+      "title": "Hybrid Reranking Search: measuring which stages earn their place",
+      "category": "Retrieval & evaluation",
+      "date": "December 2026",
+      "status": "Technical writeup",
+      "summary": "BM25, dense search, rank fusion, and a cross-encoder, built as separate stages and measured on two labelled benchmarks. Hybrid search and reranking both helped on some data and hurt on other data.",
+      "project": "hybrid-rerank-search",
+      "layout": "report",
+      "writeupDate": "2026-12-15",
+      "writeupDateLabel": "December 15, 2026",
+      "actions": [
+        {
+          "label": "Inspect the source",
+          "url": "https://github.com/bme3412/dynamic-context-assembler/tree/main/02-hybrid-rerank-search"
+        },
+        {
+          "label": "Read the full ablation",
+          "url": "https://github.com/bme3412/dynamic-context-assembler/blob/main/02-hybrid-rerank-search/results/ablation_fiqa.md"
+        }
+      ],
+      "image": {
+        "src": "/writing-assets/hybrid-search-results.jpg",
+        "alt": "The search page for “Why diversify stocks/investments?” with the hybrid pipeline and a top-50 rerank selected. The result header reads nDCG@10 0.503, 2 of 4 labelled answers in the top 10, first relevant result at #1, 4.41 seconds. The first result is labelled relevant and tagged BM25 –, Dense #13, RRF #40, up 39 after rerank.",
+        "width": 1600,
+        "height": 900,
+        "enlargeLabel": "Enlarge the search page screenshot",
+        "caption": "One FiQA question through the full pipeline. BM25 did not return the top answer in its 100 candidates; dense search ranked it #13, fusion #40, and the reranker moved it to #1."
+      },
+      "metrics": [
+        {
+          "value": "0.369",
+          "label": "Dense alone on FiQA",
+          "detail": "nDCG@10; fusing in BM25 lowered it to 0.331"
+        },
+        {
+          "value": "0.720",
+          "label": "Hybrid on SciFact",
+          "detail": "Against 0.706 for dense and 0.676 for BM25"
+        },
+        {
+          "value": "30–50×",
+          "label": "Reranker latency",
+          "detail": "It never beat the best setup without it"
+        },
+        {
+          "value": "0.019",
+          "label": "Postgres FTS on FiQA",
+          "detail": "Against 0.232 for BM25 on the same words"
+        }
+      ],
+      "scorecardLabel": "Hybrid Reranking Search results at a glance",
+      "scorecardNote": "FiQA: the first 200 of 648 test questions over 57,638 forum answers. SciFact: all 300 test claims over 5,183 abstracts. Times are medians per query on a shared 8 GB M1 CPU.",
+      "sections": [
+        [
+          "What I built",
+          {
+            "html": "<p>Search systems usually run several stages, and each one costs time. This project builds four of them as separate parts and measures each one, alone and combined.</p><p>BM25 matches the words in the query and catches exact terms, ticker symbols, and rare words. Dense search embeds the query with <code>bge-small-en-v1.5</code> and finds the nearest passages in a pgvector HNSW index, so “pay down my mortgage early” can find “make extra principal payments.” Reciprocal rank fusion merges the two top-100 lists by rank, so BM25 scores and cosine similarities never have to share a scale. A cross-encoder then reads the query and each shortlisted passage together and reorders them. It is the most accurate stage per pair and by far the slowest, which is why it only sees what the earlier stages found.</p><p>Text, a generated <code>tsvector</code>, and the 384-dimension embedding live in one Postgres table, so there is no sync job between a search engine and a vector store. Every search returns a trace with each stage’s ranked list and time. The search page uses it to show, for each result, where BM25, dense search, and fusion had ranked it and how far the reranker moved it.</p>"
+          }
+        ],
+        [
+          "One question through every stage",
+          {
+            "html": "<video class=\"article-demo-video\" controls playsinline preload=\"none\" poster=\"/writing-assets/hybrid-rerank-film-poster.jpg\" width=\"1920\" height=\"1080\" aria-label=\"A 60-second film following one FiQA question through BM25, dense search, rank fusion, and the cross-encoder, showing where each of the four correct answers ranked at every stage\"><source src=\"/writing-assets/hybrid-rerank-film.mp4\" type=\"video/mp4\">Your browser does not support embedded video. <a href=\"/writing-assets/hybrid-rerank-film.mp4\">Watch the film</a>.</video><p>The film follows one real search, FiQA question 10122, “Why diversify stocks/investments?”, through the pipeline. Each stage is drawn as a column of its 100 candidates, and the four answers people marked correct are traced across them.</p><p>BM25 put none of the four in its top 10; its best was #14. Dense search ranked one at #3. Fusion lifted that answer to #2, because it appeared in both lists, and sank dense’s #13 to #40, because BM25 had missed it. The cross-encoder moved that #40 to #1, for two correct answers in the top 10. Reranking took 2,071 of the run’s 2,227 ms. On this question it paid off; across 200 test questions, dense search alone still scored higher on average.</p>"
+          }
+        ],
+        [
+          "Two datasets, two answers",
+          {
+            "html": "<p>I measured on two public BEIR datasets with relevance labels, chosen because they behave differently. FiQA holds 57,638 answers from investing and personal-finance forums, with real user questions. SciFact holds 5,183 scientific abstracts and 300 claims to check against them.</p><p>On SciFact, BM25 and dense search are close, at 0.676 and 0.706 nDCG@10, and fusing them wins at 0.720. On FiQA, dense search is far ahead, 0.369 against 0.232, because forum questions rarely use the words that answer them. Fusing in the weaker BM25 list there lowers the score to 0.331. Reciprocal rank fusion trusts both lists equally, so a weak list pulls a strong one down.</p><p>The overlap counts show why. Of 534 labelled question–answer pairs on FiQA, dense search found 111 in its top 100 that BM25 missed, and BM25 found only 27 that dense search missed. On SciFact the two agree on 90% of pairs. Hybrid search is not free: it helps when the two retrievers are comparably good and find different things.</p><p>An earlier ten-query comparison in my Clarity 3.1 project also had dense search ahead of hybrid. This test repeats that comparison over 200 labelled questions.</p>"
+          }
+        ],
+        [
+          "What the reranker bought",
+          {
+            "html": "<p>On neither dataset did any reranked configuration beat the best one without a reranker. Reranking costs 30 to 50 times the latency, about 50 ms per candidate on this CPU.</p><p>The effect depends on what it reranks. On FiQA it lifts BM25 by 0.083, a 36% gain in line with the published BEIR result for BM25 plus a cross-encoder. It adds 0.013 to hybrid and costs 0.014 on dense. On SciFact it lowers hybrid from 0.720 to 0.691. This MiniLM cross-encoder was trained on MS MARCO web questions, and a small general-purpose reranker adds little on top of a strong dense retriever.</p><p>Reading deeper does not help either. On both datasets, reranking the top 10 scores as well as the top 50, or better, at a fifth of the cost. The question in the screenshot above is a case where the reranker shines, and the averages show such cases do not add up to a net gain. Measure a reranker on your own data before paying for it.</p>"
+          },
+          [
+            {
+              "src": "/writing-assets/hybrid-search-benchmark.jpg",
+              "alt": "Bar chart of nDCG@10 on FiQA for eight configurations, with a dashed line at BM25’s 0.232. Dense (pgvector HNSW) is highlighted as best at 0.369. Postgres FTS scores 0.019, hybrid RRF 0.331, BM25 then rerank 0.315, dense then rerank 0.355, and hybrid then rerank 0.344. Reranked rows take 2.43 to 2.62 seconds against 61 to 83 milliseconds without.",
+              "width": 1600,
+              "height": 562,
+              "enlargeLabel": "Enlarge the FiQA quality chart",
+              "caption": "The benchmark page, drawn from the FiQA ablation results. Dense search alone is best; every reranked row costs over two seconds per query."
+            }
+          ]
+        ],
+        [
+          "Postgres full-text search is not BM25",
+          {
+            "html": "<p>Postgres ships full-text search, so it is tempting to use it as the lexical half of a hybrid system. Its ranking function, <code>ts_rank_cd</code>, has no inverse document frequency, so “money” counts as much as “amortization.” It scored 0.019 on FiQA against BM25’s 0.232, and 0.410 against 0.676 on SciFact. Fused with dense search, it dragged the result down. The default query parser also ANDs every term, which matches almost nothing for a sentence-long question, so the harness builds an OR query instead.</p><p>For lexical search inside Postgres, use a real BM25 extension such as <code>pg_search</code>, or keep BM25 outside the database, as this project does.</p><p>Approximate vector search is also not exact. With <code>ef_search</code> at 200, HNSW returned all of the true 100 nearest neighbours on SciFact’s 5,183 rows and 96.8% on FiQA’s 57,638. At millions of rows that setting becomes a recall and latency dial worth sweeping.</p>"
+          }
+        ],
+        [
+          "A NaN that looked like a finding",
+          {
+            "html": "<p>The first evaluation showed reranking lowering nDCG@10 by 0.12, the opposite of published results. It would have made a striking claim. Scoring one obvious pair returned <code>[nan nan]</code>, and a smaller test crashed with a bus error.</p><p>The macOS crash report put the fault in Apple’s Accelerate BLAS, called from PyTorch’s linear layer, at an address that was not 4-byte aligned. The safetensors weights are memory-mapped, and every tensor in this model’s file starts 2 bytes off a 4-byte boundary. Accelerate’s SIMD kernels misread misaligned float32 data. Pinning older library versions did not help. The fix copies the weights into freshly aligned memory after loading, and two tests guard it. The embedder’s file happened to be aligned, so dense retrieval was never affected.</p><p>The check that caught it is the one that matters: the harness reproduces published baselines. BM25 and bge-small score 0.676 and 0.706 on SciFact against 0.665 and 0.713 published, and 0.232 and 0.369 on the FiQA subset against 0.236 and 0.403 on the full set.</p>"
+          }
+        ],
+        [
+          "What the evidence supports",
+          {
+            "html": "<p>The ablation supports narrow claims: on these two datasets, with these two small models, the best pipeline depended on the data, fusion hurt when one retriever was much weaker, and the reranker did not pay for its latency. It does not show that hybrid search or reranking is bad in general. A larger or domain-tuned reranker, or a GPU, could change the trade.</p><p>FiQA figures use 200 of the 648 test questions. An interrupted full run, stopped once reranking began, measured BM25 at 0.246 and dense at 0.399, close to published values. Latency comes from a shared laptop CPU. Documents are indexed whole, and the longest FiQA answers are truncated at 512 tokens instead of being chunked. There is no public demo, because the page needs Postgres and both models running.</p><p>The next experiments are weighted fusion and routing by query type, a full FiQA run, and an ONNX or quantised reranker, which should cut reranking time tenfold or more. This is the second project in the same repository as the <a href=\"/writing/dynamic-context-assembler\">Dynamic Context Assembler</a>, which decides how much of what search returns fits in a model’s window.</p><p><a href=\"https://github.com/bme3412/dynamic-context-assembler/blob/main/02-hybrid-rerank-search/src/hybrid_search/pipeline.py\" target=\"_blank\" rel=\"noopener noreferrer\">Read the pipeline</a> · <a href=\"https://github.com/bme3412/dynamic-context-assembler/blob/main/02-hybrid-rerank-search/src/hybrid_search/evaluate.py\" target=\"_blank\" rel=\"noopener noreferrer\">Read the evaluation harness</a> · <a href=\"https://github.com/bme3412/dynamic-context-assembler/blob/main/02-hybrid-rerank-search/results/ablation_scifact.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read the SciFact ablation</a>.</p>"
+          }
+        ]
+      ],
+      "footerNote": "Data: BEIR FiQA-2018 and SciFact"
+    },
+    {
+      "slug": "celtics-resale-tracker",
+      "title": "I built a bot to watch Celtics resale tickets until tip-off. “Just wait” is only half right.",
+      "category": "Data collection & analysis",
+      "date": "December 2026",
+      "status": "Technical writeup",
+      "summary": "A bot that snapshots the whole Celtics resale market from days out to the final minutes. Waiting made the cheapest seat cheaper on weeknights, but the typical seat got pricier, and on a high-demand night the late price doubled.",
+      "project": "celtics-resale-tracker",
+      "layout": "report",
+      "writeupDate": "2026-12-15",
+      "writeupDateLabel": "December 15, 2026",
+      "image": {
+        "src": "/writing-assets/celtics-resale-hornets-line.jpg",
+        "alt": "Line chart of the 10th-cheapest Celtics vs Hornets resale seat from Sunday to tip-off on Wednesday, December 2. It falls from $57 to $42 by game-day morning and to $29 one minute before tip, with a steep drop in the last minutes. A grey line for the cheapest listing ends at $22.",
+        "width": 1920,
+        "height": 1080,
+        "enlargeLabel": "Enlarge the Hornets price chart",
+        "caption": "Celtics vs Hornets, Wednesday, December 2. Every listing on Gametime, checked 11 times. Prices are per ticket with fees."
+      },
+      "metrics": [
+        {
+          "value": "$55 → $22",
+          "label": "Cheapest seat, Hornets",
+          "detail": "Three days out to one minute before tip"
+        },
+        {
+          "value": "79%",
+          "label": "Tickets gone by tip",
+          "detail": "1,637 listed three days out, 337 at tip"
+        },
+        {
+          "value": "$74 → $97",
+          "label": "Median balcony, Wizards",
+          "detail": "Game-day morning to the final hour"
+        },
+        {
+          "value": "~2×",
+          "label": "Late floor, Sixers",
+          "detail": "Cheapest balcony seat in the last three hours"
+        }
+      ],
+      "scorecardLabel": "Celtics resale results at a glance",
+      "scorecardNote": "Gametime listings only, all-in prices with fees. Hornets and Wizards cover the full market; the Sixers preseason game was sampled from the cheapest listings.",
+      "sections": [
+        [
+          "Why I built it",
+          {
+            "html": "<p>Everyone in Boston has a theory about buying Celtics tickets. <em>Wait until game day. Wait until the anthem. Prices crash once sellers panic.</em> I wanted to know if that was true, so I stopped guessing and built a bot to watch the resale market for me.</p><p>It doesn’t buy anything. It takes snapshots of the market. It pulls every listing for a game on a schedule, from days out until the final minutes before tip, and saves them so I can see what actually happens to prices.</p>"
+          }
+        ],
+        [
+          "How it works",
+          {
+            "html": "<p><strong>Pull the data from the API, not the web page.</strong> My first version scraped marketplace web pages and took screenshots. It was fragile. StubHub, SeatGeek and Ticketmaster blocked me or showed only part of the market; SeatGeek showed me 17 of 572 listings. What worked was the JSON API behind Gametime’s mobile app. It returns every listing for an event in one response, with the section, row, seat count, and a final price that includes fees.</p><p>The fetch itself is small. It asks for one ticket and then two, checks that the response is real, and fails loudly if not:</p><pre><code>for q in 1 2; do\n  code=$(curl -s -o \"$f\" -w '%{http_code}' --max-time 30 \"$LISTINGS_URL?quantity=${q}\")\n  [ \"$code\" = 200 ] &amp;&amp; [ -s \"$f\" ] || { echo \"qty$q FAIL http=$code\"; exit 1; }\n  sleep 2\ndone</code></pre><p><strong>Snapshot on a schedule that gets denser near tip-off.</strong> It takes one snapshot a day before the game. On game day it runs at about T-6h, T-3h, T-2h, T-75m, T-45m, T-25m, and T-10m. Most of the movement happens in the last few hours, so that’s where most of the samples go. Each request is logged with its status code and size, so I can tell a quiet market from a failed pull.</p><p><strong>Store everything and never overwrite.</strong> Each snapshot goes into DuckDB and a Parquet file. The ingest script won’t run if a snapshot ID already exists. Seats are grouped into classes (Balcony, Loge sideline, Loge corner, Club, Premium) so prices can be compared within a class instead of across the whole arena.</p><p><strong>Compare snapshots to each other.</strong> Every listing has an ID, so I can compare one snapshot to the last. That shows which listings are new, which disappeared (probably sold), and which sellers cut or raised their price.</p>"
+          }
+        ],
+        [
+          "Hornets and Wizards: waiting paid off",
+          {
+            "html": "<video class=\"article-demo-video\" controls playsinline preload=\"none\" poster=\"/writing-assets/celtics-resale-film-poster.jpg\" width=\"1920\" height=\"1080\" aria-label=\"A 32-second film drawing the price of the 10th-cheapest Celtics vs Hornets seat, snapshot by snapshot, from Sunday to one minute before tip\"><source src=\"/writing-assets/celtics-resale-film.mp4\" type=\"video/mp4\">Your browser does not support embedded video. <a href=\"/writing-assets/celtics-resale-film.mp4\">Watch the film</a>.</video><p>For the Hornets on Wednesday, December 2, the cheapest seat in the building fell from $55 three days out to $22 one minute before tip, a 60% drop. The 10th-cheapest seat went from $57 to $29. Tickets listed fell from 1,637 to 337, so 79% of the inventory was gone by tip.</p><p>The $33 drop in the cheapest seat was spread out: $15 before game day, $9 during game day, and $9 in the final 20 minutes.</p><p>The Wizards on Monday, December 14, showed the same pattern, smaller. The cheapest balcony seat went from $45 two and a half days out to $32 four minutes before tip.</p>"
+          }
+        ],
+        [
+          "The cheapest seat and the typical seat move in opposite directions",
+          {
+            "html": "<p>On the Wizards game, the median balcony price rose from about $74 that morning to $97 in the final hour. On the Hornets game it went from $63 at T-3h back up to $81 at tip.</p><p>The cheapest listing keeps falling because the most motivated seller keeps cutting. Meanwhile the reasonably priced seats in the middle get bought, and what’s left is the cheapest seat plus a lot of overpriced ones. If you want the single worst seat in the building, wait. If you want a decent seat at a fair price, the end isn’t automatically better.</p>"
+          },
+          [
+            {
+              "src": "/writing-assets/celtics-resale-hornets-wizards.jpg",
+              "alt": "Four panels comparing the Hornets and Wizards games on a log time axis from three days to one minute before tip. The cheapest balcony price falls from $55 to $22 for the Hornets and from $45 to $32 for the Wizards. Loge sideline floors end at $60 and $58. Balcony listings left fall to 58% of the game-day morning count for both games.",
+              "width": 1820,
+              "height": 1148,
+              "enlargeLabel": "Enlarge the Hornets and Wizards comparison",
+              "caption": "Both weeknight games, aligned on minutes before tip. The cheapest prices fall to the end while listings thin out."
+            }
+          ]
+        ],
+        [
+          "Sixers preseason: waiting backfired",
+          {
+            "html": "<p>This game broke the “always wait” rule. The cheapest balcony seat fell from $105 to $94 over the days before, as sellers cut prices broadly; 90% of listings cut their price in one overnight window. Then in the last three hours the cheap listings sold, and the cheapest balcony seat roughly doubled, to about $190–200. Listings went from 188 to 6.</p><p>Whoever is still selling at the end sets the price. If buyers clear out the cheap seats first, the late price goes up, not down.</p>"
+          }
+        ],
+        [
+          "Data problems I had to fix",
+          {
+            "html": "<p>These ended up mattering more than the code.</p><ul><li><strong>Made-up IDs are useless.</strong> My early scrapes built listing IDs from section, row, and price. When a seller changed the price, it looked like a new listing, so price cuts were invisible. I needed the marketplace’s own IDs.</li><li><strong>Zone listings fake the cheapest price.</strong> Some listings say “Sections 311–313, row TBD,” meaning no specific seat. They’re often the cheapest thing listed, and they made the floor look lower than it was. I now report them separately and count only listings with a real section and row.</li><li><strong>Price cuts are undercounted.</strong> Gametime sometimes gives a repriced listing a new ID, so my cut counts are a minimum.</li><li><strong>Use the price with fees.</strong> Prices shown before fees aren’t comparable between marketplaces. Every number here includes fees.</li><li><strong>Sample the whole market.</strong> My first version saved only the 40 cheapest seats. Since October 21 it saves the full market, with the old sample still flagged so the earlier history stays comparable.</li></ul>"
+          }
+        ],
+        [
+          "What I’d tell a friend",
+          {
+            "html": "<ol><li><strong>For a weeknight game against a weak opponent, wait.</strong> Most of the discount comes in the last day, and a real chunk comes in the last 20 minutes.</li><li><strong>For a big game, don’t count on a collapse.</strong> When demand is real, the cheap seats sell first and the price goes up at the end.</li><li><strong>Decide whether you want the cheapest seat or a good seat.</strong> Those strategies call for different timing.</li><li><strong>Watch how many tickets are left, not just the price.</strong> When listings drop from hundreds to a few dozen, the cheapest price is about to be set by a handful of sellers.</li></ol><p>The bot is a roughly 250-line Python script, a shell script, and a DuckDB file. It doesn’t predict anything. It records what happened, which turned out to be more useful than any rule of thumb I’d heard.</p><p>Next: more games, especially big ones like the Knicks, to test whether the late price rise is the rule for high-demand nights.</p>"
+          }
+        ]
+      ],
+      "footerNote": "Data: Gametime resale listings, recorded September–December 2026"
+    },
+    {
+      "slug": "dynamic-context-assembler",
+      "title": "Dynamic Context Assembler: budgeting what a model reads",
+      "category": "Context engineering",
+      "date": "December 2026",
+      "status": "Technical writeup",
+      "summary": "Middleware that decides what goes into each model request, never exceeds the token budget, and records the reason for every item. Recorded runs show what the choice costs; they are single runs on a small dataset.",
+      "project": "dynamic-context-assembler",
+      "layout": "report",
+      "writeupDate": "2026-12-14",
+      "writeupDateLabel": "December 14, 2026",
+      "actions": [
+        {
+          "label": "Open the live demo",
+          "url": "https://dynamic-context-assembler.vercel.app/"
+        },
+        {
+          "label": "Inspect the source",
+          "url": "https://github.com/bme3412/dynamic-context-assembler/tree/main/01-context-assembler"
+        }
+      ],
+      "image": {
+        "src": "/writing-assets/context-assembler-window.jpg",
+        "alt": "A 4,096-token window drawn as a bar: 104 tokens of instructions, 314 of tools, three pages of 455, 1,538 and 923 tokens, and 512 reserved for the answer. Below it, five search results are listed; three are marked in the window and a 4,924-token page is shown not fitting.",
+        "width": 1280,
+        "height": 720,
+        "enlargeLabel": "Enlarge the frame showing one assembled request",
+        "caption": "One real request, drawn to scale: five pages came back from the search and three fit. A frame from the first demo film.",
+        "link": {
+          "label": "Watch both demo films",
+          "url": "https://dynamic-context-assembler.vercel.app/demo"
+        }
+      },
+      "metrics": [
+        {
+          "value": "~30×",
+          "label": "Fewer input tokens",
+          "detail": "61,298 against 1,861,521 on one long task"
+        },
+        {
+          "value": "9 / 9",
+          "label": "Answers right",
+          "detail": "Against 8 of 9 with every page loaded"
+        },
+        {
+          "value": "4 of 9",
+          "label": "Questions need a tool",
+          "detail": "No retrieved page states the answer"
+        },
+        {
+          "value": "1,512",
+          "label": "Budget checks",
+          "detail": "Setting combinations tested, none over budget"
+        }
+      ],
+      "scorecardLabel": "Dynamic Context Assembler results at a glance",
+      "scorecardNote": "Token and answer figures come from one recorded run per rule on gpt-4.1-mini, December 14, 2026, with answers checked by hand. Another run can take different steps and give different answers.",
+      "sections": [
+        [
+          "What I built",
+          {
+            "html": "<p>Every model request is one block of text: instructions, tool descriptions, retrieved documents, earlier turns, and earlier tool results. Each piece costs tokens and the request has a budget. The assembler is the code that sits between an application and the model and decides what goes in.</p><p>It takes required items and a list of optional stages. Required items go in first; if the instructions, question, and reply reservation do not fit, the request fails explicitly, with nothing quietly cut. Each stage then spends the remaining budget under a chosen strategy. Every item comes back as a decision: kept or left out, its token cost, and a reason such as “Over budget,” “No match,” or “Best set.”</p><p>The library is a few hundred lines of Python and knows nothing about the demo’s subject. Around it I built a FastAPI service and a Next.js app that run it on Oscar questions from the CRAG dataset, with five archived web pages per question and five lookup tools over a table of award winners.</p>"
+          }
+        ],
+        [
+          "One request, drawn to scale",
+          {
+            "html": "<p>The first demo uses a deliberately small 4,096-token window so the trade-offs are visible. For “Which movie won the Oscar for Best Visual Effects in 2021?”, 512 tokens are reserved for the reply, the instructions and question take 104, and the tool schemas take 314. That leaves 3,166 tokens for documents. The search returned five pages totaling 8,390 tokens; three fit and two are left out, each with a recorded reason.</p><p>Preparing the pages matters as much as choosing them. The 37 archived pages are about 4.46 million tokens as HTML and 63,548 as extracted text; five extract to nothing. Across the nine questions the search returned 45 results, eight of them duplicates. One question received the same roughly 7,000-token page three times.</p><p>Source labels are charged to the item they describe, and tool results are budgeted too: a result that would not fit in the next request is replaced with a short error the model can react to.</p>"
+          }
+        ],
+        [
+          "What the selection strategies changed",
+          {
+            "html": "<p>Four strategies choose among optional items: take them in search order, take the best BM25 matches, take the best match per token, or solve a 0/1 knapsack for the highest total score that fits.</p><p>On this dataset the three scored strategies gave identical evidence recall when selecting passages, reaching every available fact at a 3,072-token budget. Search order needed 6,144. For “What year did The Terminator win an Oscar?” at 8,192 tokens, search order spends its room on one long list page, while the scored strategies keep two short pages instead.</p><p>A better ranking is not the same as a safe one. One of those two short pages says Terminator 2 won four Oscars, which invites the answer 1992 to a question whose correct answer is “it never did.” For four of the nine questions, no retrieved page states the answer at all, and only a tool call can supply it.</p><p>The evidence check behind these figures uses hand-written patterns that the strategies never see. It tests whether the selected context contains what the reference answer needs. It does not grade a model’s answer.</p>"
+          }
+        ],
+        [
+          "An agent that rereads its window",
+          {
+            "html": "<video class=\"article-demo-video\" controls playsinline preload=\"none\" poster=\"/writing-assets/context-assembler-agent-poster.jpg\" width=\"1920\" height=\"1080\" aria-label=\"Demo film comparing two recorded agent runs on the same nine-question task\"><source src=\"/writing-assets/context-assembler-agent.mp4\" type=\"video/mp4\">Your browser does not support embedded video. <a href=\"/writing-assets/context-assembler-agent.mp4\">Watch the agent demo</a>.</video><p>The second demo runs an agent loop under three rules. “Send everything” loads all 37 pages up front. “Send what the search found” loads the pages returned for the question. “Assemble each step” loads no pages: the agent searches when it needs text, and a tool result larger than 150 tokens is cut to a one-line digest once it is two steps old. The model, tools, and 128,000-token window are the same throughout.</p><p>On the long task, which asks all nine questions in one run, send-everything took 28 steps and read 1,861,521 input tokens, because each step rereads the whole window. It got eight of nine right; its miss was the Terminator question, answered 1992. Assembling each step took 31 steps, read 61,298 input tokens, and got all nine right.</p><p>On the nine single questions, assembling each step read between 762 and 1,429 input tokens per question and answered all nine correctly. Sending what the search found also answered all nine, reading 2,773 to 25,592 tokens. Sending everything read at least 64,858 and missed two.</p><p>Input tokens are not the same as cost. About 96% of the send-everything tokens on the long task were prompt-cache hits, which are billed at a discount, so the difference in the bill is smaller than 30 times. The 60-second film is silent and every number in it is read from the recorded runs.</p>"
+          }
+        ],
+        [
+          "Guarantees and tests",
+          {
+            "html": "<p>The central guarantee is that a request never exceeds its budget. The serialized request is recounted after it is built, and that count plus the reply reservation must fit. One test checks this across 1,512 combinations of question, strategy, unit, budget, and tool mode. A property test runs the assembler on generated inputs and asserts that every item receives a decision with a reason, required content survives or the request fails as a whole, and blocked items are never chosen.</p><p>The knapsack buckets capacity so its table stays small and rounds weights up, so a chosen set cannot overflow. A second property test checks that it fits and, where the table is exact, never scores below a greedy selection.</p><p>The explainer’s figures are computed from the dataset by the API rather than typed into the page, so the written explanation cannot drift from the data. One CRAG reference answer disagreed with the Oscar table, four Oscars for The Godfather against three, so I left that question out.</p>"
+          }
+        ],
+        [
+          "What the evidence supports",
+          {
+            "html": "<p>The tests establish the budget guarantees. The recorded runs show that, on this task, sending less cost far fewer input tokens without losing answers. They do not establish a general result: this is one run per rule, on one model, over nine curated questions and 37 pages, with BM25 as the only retriever. Because the three scored strategies tied, this dataset cannot distinguish them.</p><p>Several pieces are not built. Model answers in the first demo are shown beside the reference answer but not scored, and the planned 360-case evaluation matrix has not been run. The API reads one prepared JSON file instead of a database. Each passage carries its own source label, so a page split into passages pays for its URL many times. The public demo runs without a model key and shows reference answers and recorded runs.</p><p>The next step is to repeat the agent runs enough times to report variance, grade answers across the full matrix, and add a second retriever on a larger corpus, where the choice of strategy has more room to matter. The <a href=\"/writing/hybrid-rerank-search\">Hybrid Reranking Search</a> project builds that retrieval side: dense search, rank fusion, and a reranker, measured over 57,638 documents.</p><p><a href=\"https://dynamic-context-assembler.vercel.app/how-it-works\" target=\"_blank\" rel=\"noopener noreferrer\">Read the nine-part explainer</a> · <a href=\"https://github.com/bme3412/dynamic-context-assembler/blob/main/01-context-assembler/src/context_assembler/assembler.py\" target=\"_blank\" rel=\"noopener noreferrer\">Read the assembler</a> · <a href=\"https://github.com/bme3412/dynamic-context-assembler/blob/main/01-context-assembler/tests/test_assembler.py\" target=\"_blank\" rel=\"noopener noreferrer\">Read the property tests</a>.</p>"
+          }
+        ]
+      ],
+      "footerNote": "Data: Quivr/CRAG (CC BY-NC 4.0) and Oscar award winners (CC0)"
+    },
+    {
+      "slug": "black-forest-labs-rtl-hackathon",
+      "title": "A FLUX-made trailer for Störtebeker & Co.",
+      "category": "Hackathon journal",
+      "date": "December 2026",
+      "status": "Project writeup",
+      "summary": "A trailer for a workplace comedy in which a beheaded pirate, painted as an Old Master portrait, joins a photographic Hamburg office. Every still and clip came from FLUX. The finished cut, “All Hands,” runs 5:29.",
+      "project": "stortebeker-and-co",
+      "image": {
+        "src": "/writing-assets/stortebeker-office.jpg",
+        "alt": "Klaus Störtebeker, rendered as an oil painting in a red coat, sits holding a Hansa Global mug in a photographic office beneath a sign reading “Together, we achieve more.”",
+        "caption": "Keyframe KF-3A: the only painted thing in a photographic office. Nobody mentions it.",
+        "width": 1400,
+        "height": 787
+      },
+      "metrics": [
+        {
+          "value": "572",
+          "label": "FLUX requests",
+          "detail": "December 4–10, every one logged"
+        },
+        {
+          "value": "531",
+          "label": "Completed generations",
+          "detail": "311 images · 220 video jobs"
+        },
+        {
+          "value": "41",
+          "label": "Moderated",
+          "detail": "Refused as protected content"
+        },
+        {
+          "value": "$136.38",
+          "label": "Generation spend",
+          "detail": "Against a $145 budget guard"
+        }
+      ],
+      "scorecardNote": "Counts and costs come from the project’s request log and cover FLUX only. ElevenLabs audio is outside these figures. No judging result is reported here.",
+      "sections": [
+        [
+          "The pitch and the brief",
+          {
+            "html": "<p>The Black Forest Labs × RTL “TV Series with RTL” track asked for a Störtebeker series treated as a blockbuster swashbuckler, not a history lesson. The deliverable is one video and a short note on how it was made, with FLUX used for all image and video generation. Entries are scored on hook, story and characters, spectacle and craft, continuity, and use of FLUX.</p><p>My pitch: Hamburg, 1400. Klaus Störtebeker is beheaded and keeps walking, straight into a cubicle at Hansa Global, a modern shipping company. He is still a pirate, and still a living Old Master oil painting in an office where everyone else is photographic. When the executives keep their bonuses and put eleven colleagues on a layoff list, he leads a mutiny. Each 1400 scene is one of his memories, painted edge to edge, with his coworkers’ faces carried into the paint.</p>"
+          }
+        ],
+        [
+          "The pipeline",
+          {
+            "html": "<p>The project is a set of Python command-line tools rather than an app. Character, voice, and style descriptions live once as blocks in <code>prompts.md</code>; <code>build_prompts.py</code> expands every token into a full prompt and stops on any it doesn’t recognize, so a typo can’t silently drop a character description.</p><p><code>flux.py</code> submits each named shot to the Black Forest Labs API: FLUX 3.1 Image for text-to-image stills and reference-image edits, and FLUX 3 Video for image-to-video clips between a start and end keyframe. It polls each job, downloads the result without overwriting earlier takes, and appends the prompt, settings, status, and cost to a request log. Kept drafts are re-rendered at full HD with a draft-enhance pass.</p><p>Production ran in order: character sheets, painted edits, location plates, keyframes built from those references, video drafts, then enhancement. The trailer went through three drafts. The first was assembled from an edit list with ffmpeg, with a 9:16 vertical crop. The final draft is cut scene by scene: one Python script per scene builds the picture, cards, and sound, and a last script joins the nine scenes at a common loudness.</p><p>The video model got most spoken lines wrong, so every on-camera line is dubbed. ElevenLabs supplies the voices, fitted to each take’s mouth movement, along with sound effects and music in four places. All images and video remain FLUX.</p>"
+          }
+        ],
+        [
+          "One painted man in a photographic office",
+          {
+            "html": "<p>The concept depends on Klaus staying painted while the office stays photographic, and on both staying consistent across dozens of independently generated clips. Every shot of Klaus starts from the same painted character sheet. Office clips use a locked-off camera, and each clip gets painted start <em>and</em> end keyframes that are edits of each other, so the video model interpolates between two frames that already agree on the look.</p><p>The transitions into his memories use the same idea in reverse: a photographic office frame is paired with the same composition repainted as a storm-tossed ship, and the video model fills in the paint spreading outward from him. The prompts also follow a fixed structure for multi-shot video: timed beats, quoted lines assigned to a visible speaker, one camera move per beat, and no more than two speakers per clip.</p>"
+          },
+          [
+            {
+              "src": "/writing-assets/stortebeker-klaus-sheet.jpg",
+              "alt": "Painted character sheet showing Klaus Störtebeker from the front, three-quarter view, and side, in a red coat and boots against a dark oil-painted background.",
+              "caption": "Character sheet K-02: the painted reference behind every shot of Klaus.",
+              "width": 1400,
+              "height": 787
+            },
+            {
+              "src": "/writing-assets/stortebeker-ship.jpg",
+              "alt": "The office keyframe repainted as an oil painting on a ship's deck in a storm, with the office sign now on a sail and the mug now a pewter tankard.",
+              "caption": "KF-T1-END, from the first draft: the office frame repainted as his memory. The transition runs from the photographic frame at the top of this article to this one.",
+              "width": 1400,
+              "height": 787
+            },
+            {
+              "src": "/writing-assets/stortebeker-equal-shares.jpg",
+              "alt": "Klaus, painted, raises a fist before a photographic shareholder meeting under a screen reading “Equal shares” with eleven stacks of gold coins, as paint spreads across the floor.",
+              "caption": "A first-draft keyframe: the paint begins to take over the office as the eleven follow him. The final cut replaced this ending with a boarding at sea.",
+              "width": 1400,
+              "height": 599
+            }
+          ]
+        ],
+        [
+          "Budget and moderation",
+          {
+            "html": "<p><code>flux.py</code> sums the logged cost of every earlier job and refuses to submit once spending reaches a set limit. The limit started at $64.60 for the first draft and was raised in steps as the trailer was rebuilt, ending at $145. Because the guard checks before submitting rather than reserving a job’s cost, the first draft finished slightly over its limit, at $65.30. Final logged spend was $136.38: $97.02 on video and $39.36 on images. Drafting every clip cheaply and enhancing only the takes worth keeping made that budget workable.</p><p>Forty-one requests were refused as protected content, all but two of them images. New compositions placing Klaus beside a photographic woman whose face was visible were consistently refused, so I generated Klaus alone first and then added her with an edit. One character was recast with more ordinary features after her earlier face was refused in every shot that used it.</p>"
+          }
+        ],
+        [
+          "The finished cut",
+          {
+            "html": "<p>The final trailer, “All Hands,” runs 5:29 across nine scenes and was finished on December 11, the track’s deadline. It opens on a medieval crew roaring Klaus’s name, then cuts to a laptop: he is on a corporate video call, and he is not on mute. The dispute over bonuses and eleven jobs ends with a boarding in the Port of Hamburg.</p><p><a href=\"https://www.youtube.com/watch?v=40aRvxlrM90\" target=\"_blank\" rel=\"noopener noreferrer\">Watch “All Hands” on YouTube</a>.</p><p>Video files are kept out of the repository, and the cut reuses clips from the two earlier drafts, so it cannot be rebuilt from the repository alone. No judging result is reported here, so it is too early to say whether the painted-pirate premise lands. The request log does establish what it cost and where generation failed.</p>"
+          }
+        ]
+      ],
+      "sourceUrl": "https://github.com/bme3412/black-forest-labs-hackathon-dec-2026",
+      "sourceLabel": "Störtebeker & Co. on GitHub",
+      "writeupDate": "2026-12-08",
+      "writeupDateLabel": "December 8, 2026",
+      "footerNote": "Black Forest Labs × RTL · TV Series track · December 2026",
+      "updatedDate": "2026-12-14",
+      "updatedDateLabel": "December 14, 2026",
+      "actions": [
+        {
+          "label": "Watch the trailer",
+          "url": "https://www.youtube.com/watch?v=40aRvxlrM90"
+        },
+        {
+          "label": "Watch clips and stills",
+          "url": "https://stortebeker-storyboard.vercel.app/media/"
+        },
+        {
+          "label": "Inspect the source",
+          "url": "https://github.com/bme3412/black-forest-labs-hackathon-dec-2026"
+        }
+      ],
+      "layout": "report"
+    },
+    {
+      "slug": "ambio-ai-language-partner",
+      "title": "Ambio Daily: a connected language-practice routine",
+      "category": "Product design",
+      "date": "November 2026",
+      "status": "Concept note",
+      "summary": "An interactive concept for intermediate French learners: listen to a story, discuss it, and practice reading aloud. The demo makes the routine visible; learning outcomes still need testing.",
+      "project": "ambio-daily",
+      "sections": [
+        [
+          "The experience I designed",
+          {
+            "html": "<p>Listen introduces a story with vocabulary explanations. Talk opens a conversation with an AI partner, including corrections and help controls. Speak focuses on reading aloud. Saved expressions and conversation recaps connect the activities into a daily routine.</p><p>The concept targets French at B1–B2 level, with English translations and explanations. Its central product question is whether using the same material across listening and speaking makes practice easier to continue.</p>"
+          }
+        ],
+        [
+          "Watch the recorded demo",
+          {
+            "html": "<video class=\"article-demo-video\" controls playsinline preload=\"none\" poster=\"/writing-assets/ambio-demo-poster.jpg\" width=\"1920\" height=\"1080\" aria-label=\"Ambio Daily recorded concept demo\"><source src=\"/writing-assets/ambio-demo.mp4\" type=\"video/mp4\">Your browser does not support embedded video. <a href=\"/writing-assets/ambio-demo.mp4\">Watch the recorded demo</a>.</video><p>The 86-second recording shows the intended interaction. Live tutoring and pronunciation assessment do not run in this portfolio. The linked interactive concept requires Claude sign-in.</p>"
+          }
+        ],
+        [
+          "What to validate next",
+          {
+            "html": "<p>A complete live session should show a learner making a mistake, receiving useful feedback, and applying the correction. Pronunciation feedback needs its own quality check.</p><p>Follow-up testing should measure whether learners return and reuse expressions in later conversations. The current evidence demonstrates interface and routine design; retention and learning gains remain unmeasured.</p>"
+          }
+        ]
+      ],
+      "writeupDate": "2026-11-16",
+      "writeupDateLabel": "November 16, 2026",
+      "actions": [
+        {
+          "label": "Open interactive concept · sign-in required",
+          "url": "https://claude.ai/artifact/LewfuThKkyP7ze5fanRBXC"
+        }
+      ],
+      "layout": "report",
+      "updatedDate": "2026-11-16",
+      "updatedDateLabel": "November 16, 2026"
+    },
+    {
+      "slug": "scaling-cape-cod-traffic",
+      "title": "Cape Cod Traffic: building for seasonal demand",
+      "category": "Build story",
+      "date": "Summer 2026",
+      "status": "Published",
+      "summary": "A live travel app built around bridge traffic, beach discovery, and trip planning. Summer usage made freshness, collection costs, and failure handling central product decisions.",
+      "project": "cape-cod-traffic",
+      "sections": [
+        [
+          "The product I built",
+          {
+            "html": "<p>I live in Boston and grew up on Cape Cod. Weekend bridge traffic gave me a concrete problem: help someone decide when to leave, where to go, and what to do once they arrive.</p><p>I started with a beach guide in February 2026, then added maps, town information, a conversational planner, and bridge traffic. Traffic became the homepage because the drive often determines the rest of the trip. The app combines Next.js, React, TypeScript, and Tailwind with Supabase and Vercel Blob.</p>"
+          },
+          [
+            {
+              "src": "/writing-assets/cape-cod-beach-directory.webp",
+              "width": 1644,
+              "height": 1192,
+              "alt": "Cape Cod beach directory with natural-language search, preference filters, list and map views, and photo cards for individual beaches.",
+              "caption": "The beach directory combines photos and local details with search, preference filters, and list or map browsing. Screenshot of the app; displayed conditions are from the captured view."
+            }
+          ]
+        ],
+        [
+          "What the usage shows",
+          {
+            "html": "<p>PostHog tracking began July 4, 2026. The daily and weekly charts show recurring summer peaks, followed by a decline through the fall. Approximate readings reach 1,000 daily active users in early September and 1,800 weekly active users.</p><p>These charts establish seasonal activity. They do not establish a cumulative unique-user total, returning-user retention, or adoption of the AI planner. Those questions need separately defined metrics.</p>"
+          },
+          [
+            {
+              "src": "/writing-assets/cape-cod-posthog-usage.png",
+              "alt": "PostHog daily and weekly active user charts from July through November 2026, with summer peaks and lower fall usage.",
+              "width": 2400,
+              "height": 908,
+              "caption": "Observed activity, July–November 2026. Peak values in the text are approximate readings; this chart does not report cumulative unique users."
+            }
+          ]
+        ],
+        [
+          "Local knowledge and changing conditions",
+          {
+            "html": "<p>The beach catalog lives in version-controlled TypeScript: descriptions, villages, accessibility, hazards, and logistics can be reviewed together. Supabase holds changing data such as traffic, tides, photos, and ratings. Shared NOAA stations and offshore buoys are collected once, then mapped to relevant beaches.</p><p>Scheduled Google Routes collection stores measurements for the dashboard. Page visits read those measurements without triggering another paid traffic request. The same history supports hourly patterns and recaps. Recent measurements, historical typicals, and fallback estimates retain distinct labels and timestamps.</p>"
+          }
+        ],
+        [
+          "The planner and its checks",
+          {
+            "html": "<p>Language models interpret requests and explain recommendations. Application code routes requests, merges visitor preferences, scores places, and retains state. A direct preference change overrides an inference; a quick question should not unexpectedly rearrange an itinerary.</p><p>Evaluation work covers routing, intent extraction, grounded place names, response structure, and agreement between narrative and result cards. Reviewed local facts make the recommendations more specific. No aggregate planner-quality score or measured travel-time saving is reported here.</p>"
+          }
+        ],
+        [
+          "Operating the app",
+          {
+            "html": "<p>Collection was paused and later restored with narrower coverage and stronger budget controls. The collector reserves a paid attempt before calling the provider, rejects duplicate slots, and counts failed or uncertain requests toward the limit. Narrative-generation failures do not prevent traffic measurements from being saved.</p><p>I also removed features that complicated the next travel decision, including daily beach picks and town comparison. Analytics definitions changed to distinguish a render from a view, an automatic result from a submitted query, and a session from a return visit.</p><p>The next evidence to collect is feature-level use and repeat visits across travel weekends, with explicit event definitions and date ranges. That would show which parts of the product earn their ongoing operating cost.</p>"
+          }
+        ]
+      ],
+      "writeupDate": "2026-11-11",
+      "writeupDateLabel": "November 11, 2026",
+      "actions": [
+        {
+          "label": "Visit Cape Cod Traffic",
+          "url": "https://cape-cod-traffic.com/"
+        }
+      ],
+      "image": {
+        "src": "/writing-assets/cape-cod-landing.webp",
+        "width": 1704,
+        "height": 1296,
+        "alt": "Cape Cod Traffic landing page showing route selection, last measured bridge drive times, and an hourly traffic heatmap.",
+        "caption": "The traffic-first landing page connects route comparisons and typical driving windows to planning a day on the Cape. Screenshot of the app; displayed conditions are from the captured view."
+      },
+      "layout": "report",
+      "updatedDate": "2026-11-16",
+      "updatedDateLabel": "November 16, 2026"
+    },
+    {
+      "slug": "gemini-ai-developer-hackathon-nyc",
+      "title": "Cinematic Alchemy: from a visual connection to a video job",
+      "category": "Hackathon journal",
+      "date": "April 2026 · NYC",
+      "eventDate": "2026-04",
+      "status": "Project writeup",
+      "summary": "A Gemini hackathon prototype for choosing a connection between two scenes, developing a screenplay, and generating endpoint images for video. The repository includes a prepared example and a live generation path.",
+      "project": "cinematic-alchemy",
+      "layout": "report",
+      "actions": [
+        {
+          "label": "Explore the project",
+          "url": "https://github.com/bme3412/gemini-hackathon-2026"
+        },
+        {
+          "label": "Read the generation pipeline",
+          "url": "https://github.com/bme3412/gemini-hackathon-2026/blob/main/backend/remix_engine.py"
+        }
+      ],
+      "image": {
+        "src": "/writing-assets/cinematic-alchemy-studio.jpg",
+        "alt": "Cinematic Alchemy studio concept pairing Fight Club with Good Will Hunting, with a catalog-to-café-window connection, creative direction, and a scene preview.",
+        "width": 1536,
+        "height": 1024,
+        "enlargeLabel": "Enlarge the Cinematic Alchemy studio concept",
+        "caption": "Studio concept: the rectangles of a catalog become a café window. This image illustrates the intended creative workspace; it is not a screenshot of a completed video generation."
+      },
+      "sections": [
+        [
+          "The creative interaction",
+          {
+            "html": "<p>Cinematic Alchemy starts with a local library of ten films. The user selects two films, compares possible scene connections, and edits a creative direction. A shared detail—the pivot—gives the transition a visible idea to follow.</p><p>The saved demonstration pairs a Forrest Gump chocolate box with the red and blue pills in The Matrix. It records scene options, a screenplay, and a local video reference. This is a prepared example; replaying it does not establish a fresh successful generation.</p>"
+          }
+        ],
+        [
+          "The pipeline I built",
+          {
+            "html": "<p>Scene records include action, props, dialogue fragments, atmosphere, and transition hooks. Gemini develops structured output containing the screenplay, video prompt, opening and closing frame prompts, and grounding details.</p><p>The backend attempts two keyframes in parallel, asking for compatible pivot position, scale, and camera angle. When both are available they constrain a Veo video job. Fallback modes use text and available reference images. A FastAPI service starts the job, polls its status, downloads the result, and exposes it for playback in the Next.js interface.</p><p>Writing, frame generation, video generation, and download can fail separately. The app can retain the screenplay when video startup fails. Job state lives in memory and videos are stored locally, which limits the current deployment model.</p>"
+          }
+        ],
+        [
+          "What is visible, and what remains unproven",
+          {
+            "html": "<p>The portfolio image is a studio concept. Some illustrated views are design proposals, and the portfolio does not include a playable fresh video result. The checked-in pipeline shows the implementation approach; it does not establish output quality, success rate, or generation speed.</p><p>The <a href=\"https://github.com/bme3412/gemini-hackathon-2026/blob/main/frontend/public/demo-cache.json\" target=\"_blank\" rel=\"noopener noreferrer\">saved demo data</a> and <a href=\"https://github.com/bme3412/gemini-hackathon-2026/blob/main/backend/remix_engine.py\" target=\"_blank\" rel=\"noopener noreferrer\">generation pipeline</a> let a reader inspect those distinct paths.</p>"
+          }
+        ],
+        [
+          "The next useful proof",
+          {
+            "html": "<p>Show the selected scenes, direction, actual keyframes, generation mode, and playable result together. Include a failed attempt so the reader can see where the intended connection breaks.</p><p>Then compare endpoint-guided and text-only generation across a fixed set of scene pairs. Evaluate whether the pivot stays legible, movement remains continuous, and the result follows the selected direction. Frame review and durable job history are proposed improvements.</p>"
+          }
+        ]
+      ],
+      "sourceUrl": "https://github.com/bme3412/gemini-hackathon-2026",
+      "sourceLabel": "Cinematic Alchemy on GitHub",
+      "writeupDate": "2026-11-09",
+      "writeupDateLabel": "November 9, 2026",
+      "footerNote": "Gemini AI Developer Hackathon · April 2026 · NYC",
+      "updatedDate": "2026-11-16",
+      "updatedDateLabel": "November 16, 2026"
+    },
+    {
+      "slug": "equity-research-agent",
+      "title": "Equity Research Agent: evidence, reports, and model checks",
+      "category": "Agent architecture",
+      "date": "",
+      "status": "Technical writeup",
+      "summary": "A pipeline for cumulative company research and code-generated Excel models. The implementation connects evidence to outputs; analytical accuracy still needs an inspectable evaluation.",
+      "project": "equity-research-agent",
+      "flow": [
+        "Ingest earnings materials",
+        "Extract structured evidence",
+        "Assess each quarter",
+        "Update the thesis",
+        "Generate the report",
+        "Validate the output"
+      ],
+      "sections": [
+        [
+          "The research pipeline",
+          {
+            "html": "<p>The system ingests earnings transcripts, presentations, and filings; extracts evidence; assesses each quarter; updates a rolling thesis; and generates a research report. Transcripts can come from Financial Modeling Prep or manual uploads. Focused extraction functions capture guidance, numerical claims, sentiment, and risks, with versioned outputs tracked per ticker.</p><p>Numbers are labeled Reported, MgmtStated, Derived, or Assumption. Missing north-star KPIs remain “Not disclosed.” The intended result is a chain a reviewer can inspect from source material through an assessment to the final report.</p>"
+          }
+        ],
+        [
+          "Checks that are implemented",
+          {
+            "html": "<p>Deterministic checks compare stated growth with XBRL growth, reconcile gross margin, and flag EPS divergence. Model-assisted review proposes alternative explanations and looks for omitted metrics and peer-data gaps. These controls address defined failure modes.</p><p>The current post-processing path rewrites the report’s rating and conviction to Hold and Neutral when configured red flags fire. That is an implemented behavior, but a failed validation and a neutral analytical judgment are different states. Separating them is a proposed correction; the portfolio does not present it as already implemented.</p>"
+          }
+        ],
+        [
+          "How the workbook is built",
+          {
+            "html": "<p>Python and openpyxl generate a driver-based, three-statement workbook with bull, base, and bear scenarios. XBRL actuals and bounded forecast assumptions feed formulas. The language model helps reason about assumptions; code constructs the workbook.</p><p>Validation checks forecast-period identities, segment totals, free cash flow, and unresolved or erroneous formulas. A single asset-side plug balances the balance sheet. Because that plug enforces equality, a balanced sheet alone is insufficient evidence that the forecasts reconcile meaningfully. Exposing the plug’s size and behavior is part of the next review.</p>"
+          }
+        ],
+        [
+          "What can be assessed today",
+          {
+            "html": "<p>The supplied implementation notes describe the pipeline and its checks. This portfolio has a schematic overview, without a sample report, generated workbook, or independently reproduced accuracy result. It does not establish investment performance.</p><p>The next artifact should pair a report and workbook with their source documents and validation log. A reviewer should be able to trace a reported value, a derived value, and an assumption; inspect an intentionally failing case; and distinguish structural validity from analytical judgment.</p>"
+          }
+        ]
+      ],
+      "writeupDate": "2026-11-09",
+      "writeupDateLabel": "November 9, 2026",
+      "layout": "report",
+      "updatedDate": "2026-11-16",
+      "updatedDateLabel": "November 16, 2026"
+    },
+    {
+      "slug": "clarity-financial-intelligence-rag",
+      "title": "Clarity 3.1: retrieval choices and measured limits",
+      "category": "Retrieval & evaluation",
+      "date": "",
+      "status": "Technical writeup",
+      "summary": "A financial question-answering prototype with structured metric tools, transcript retrieval, and bounded tool use. Project evaluations show improvements alongside weak categories that still need work.",
+      "project": "clarity-3-1",
+      "sections": [
+        [
+          "What I built",
+          {
+            "html": "<p>Clarity separates exact financial metrics from earnings-call narrative. Revenue, EPS, gross margin, and free cash flow come from structured JSON lookups. Strategy, guidance, and management commentary come from retrieved transcript passages.</p><p>Claude selects metric lookup, multi-quarter lookup, transcript search, or growth calculation. Concurrent tool calls run in parallel, with a limit of four iterations and six calls per request. Missing evidence can produce “Not found in provided sources.” The described corpus covers ten technology companies, FY2020–FY2025, with 571 transcript files and 11,929 vectors.</p>"
+          }
+        ],
+        [
+          "Two evaluations, different questions",
+          {
+            "html": "<p>A ten-query December 2025 retrieval comparison used an LLM judge with a one-to-five rubric. Dense retrieval won five cases, hybrid won two, and three tied. Average retrieval latency was 425 ms for dense and 248 ms for hybrid. Hybrid helped on exact periods and named entities; dense performed better on broad strategy questions.</p><p>A separate project performance comparison reports total latency moving from 19.5 to 8.8 seconds, relevance from 77.3% to 82.1%, faithfulness from 77.0% to 89.5%, and accuracy from 65.0% to 79.5%. The evaluation dashboard uses a fixed golden dataset. Its size, scoring details, and a reproducible export are not included here.</p><p>Parallel tool execution and asynchronous file I/O contributed to latency gains, alongside removal of an artificial streaming delay. The reported total improvement therefore cannot be attributed entirely to retrieval or model efficiency.</p>"
+          }
+        ],
+        [
+          "Where the answers still fail",
+          {
+            "html": "<p>The December 10, 2025 evaluation reports accuracy ranges of 30–60% for cross-company comparisons and 20–60% for executive commentary and guidance. These category results materially qualify the aggregate score.</p><p>Documented failure modes include wrong content type, adjacent-quarter confusion, missing coverage, and weak speaker attribution. The system resolves the latest available quarter per ticker and surfaces fiscal-period mismatches. Prepared remarks and Q&A are chunked separately, using 1,500-character chunks with 200-character overlap.</p>"
+          }
+        ],
+        [
+          "What the evidence supports",
+          {
+            "html": "<p>The results support investigating intent-based routing. Ten queries do not establish that it generalizes across the corpus, and the reported measurements have not been independently reproduced here.</p><p>The next evaluation should use a larger held-out set with human-checked expected answers and explicit category definitions. Compare routed, dense-only, and hybrid-only retrieval on the same questions; report answer quality, missing-evidence behavior, latency, and cost together.</p>"
+          }
+        ]
+      ],
+      "writeupDate": "2026-11-09",
+      "writeupDateLabel": "November 9, 2026",
+      "layout": "report",
+      "updatedDate": "2026-11-16",
+      "updatedDateLabel": "November 16, 2026"
+    },
+    {
+      "slug": "h-company-french-tech-boston",
+      "eventDate": "2026-11-06",
+      "title": "H Company × French Tech Boston: European Agentic AI and U.S. Market",
+      "category": "Event notes",
+      "date": "November 6, 2026",
+      "status": "Event recap",
+      "summary": "H Company presented at the French Tech Boston meeting at the Amazon building in Boston on November 6, 2026, sharing its approach to AI agents that act in real business environments.",
+      "project": null,
+      "sections": [
+        [
+          "From Paris to the U.S.",
+          {
+            "html": "<p>H Company is an AI research lab founded in 2023 by five researchers from Google DeepMind. Based in Paris and expanding to the U.S., the company raised €200 million in 2024.</p><p>H lists Paris as its headquarters, an office in London, and hubs in San Francisco and New York. Its CEO, Gautier Cloix, was appointed in June 2025 after previously leading Palantir’s French business.</p>"
+          }
+        ],
+        [
+          "AI that takes action",
+          {
+            "html": "<p>H Company’s research starts from one idea: AI should take action in the real world. It began with computer use, with models trained on enterprise environments, and extends to new areas as real use cases require.</p><p>The company’s view is that much of today’s work still happens in browsers, desktop software, and systems that were never designed to work together. Many of these systems have no API. H builds agents that operate there directly: they read the interface, decide what to do next, and act through the screen the way a person does.</p>"
+          }
+        ],
+        [
+          "From Holo1 to Holo4",
+          "H launched Holo1, its first open-weight vision-language models for computer use, alongside the Surfer-H web agent. Holo1.5 and Holo2 followed, building toward models that can work across interfaces and tools."
+        ],
+        [
+          "The offering",
+          {
+            "html": "<div class=\"article-table-wrap\" role=\"region\" aria-label=\"H Company offerings\" tabindex=\"0\"><table class=\"article-table\"><thead><tr><th scope=\"col\">Offering</th><th scope=\"col\">What it does</th><th scope=\"col\">Why it matters</th></tr></thead><tbody><tr><th scope=\"row\">Holo models / Models API</th><td>Models designed to interpret interfaces and take actions through screens, code, and tools.</td><td>Developers can use H’s models inside their own agent systems.</td></tr><tr><th scope=\"row\">Agents API</th><td>Managed agents for browser and desktop tasks, with Python and TypeScript SDKs, an API, CLI, and MCP integration.</td><td>H supplies more of the execution infrastructure and agent loop.</td></tr><tr><th scope=\"row\">HoloTab</th><td>A Chrome side panel that performs browser tasks and supports reusable routines.</td><td>A direct way to experience its technology.</td></tr><tr><th scope=\"row\">Enterprise deployments</th><td>Custom agents deployed with engineers working alongside the customer.</td><td>This is where the forward-deployed engineer (FDE) role connects the technology to business outcomes.</td></tr></tbody></table></div>"
+          }
+        ],
+        [
+          "Working alongside enterprise customers",
+          {
+            "html": "<p>H’s enterprise offering describes workflows such as collecting documents for customer onboarding, reconciling purchase orders and invoices, and preparing invoices using information scattered across business systems.</p><p>The company is pursuing a combination of specialized AI models and a Palantir-style deployment approach: work closely with customers, understand their operating processes, build something useful, and feed what the deployment team learns back into the product.</p>"
+          }
+        ],
+        [
+          "Holo4: screens, code, and tools",
+          {
+            "html": "<p>H released Holo4 on September 28, 2026, with models that combine visual interaction, code execution, and tool use. The company reports 85.2% on OSWorld for Holo4-27B at a model cost of $0.08 per benchmark task.</p><p>Holo4 clicks and types on a screen, writes and runs its own code, and calls MCP or API tools, using whichever fits the task. H contrasts this with agents trained for a single interface: GUI-focused models depend on a screen, while models that rely on tool calling can struggle with applications that have no API.</p><p>Holo4 runs on desktops, on the web, on Android, in a code sandbox, and against business APIs.</p>"
+          }
+        ]
+      ]
+    },
+    {
+      "slug": "how-our-march-madness-model-works",
+      "title": "Predicting March Madness: A Model Meets Reality",
+      "category": "Machine learning",
+      "date": "March 2026",
+      "status": "Tournament postmortem",
+      "summary": "An archived pre-tournament forecast selected 47 of 63 actual-game winners. A simpler model matched its accuracy, and the postmortem identified defects in the simulation and explanation layer.",
+      "project": "march-madness",
+      "sections": [
+        [
+          "What I built before the tournament",
+          {
+            "html": "<p>I built a forecasting system for a 60-person office pool and committed the initial implementation on March 16, 2026, before the tournament. Historical results, regular-season statistics, Elo, seeding, and ranking consensus feed logistic regression, XGBoost, and LightGBM.</p><p>An ensemble weighted by historical Brier scores produced probabilities for 2,278 possible matchups among 68 entrants. A 10,000-run Monte Carlo simulator estimated advancement and title probabilities, and a web interface displayed the bracket. The archived matchup matrix makes a later outcome-based evaluation possible.</p>"
+          }
+        ],
+        [
+          "Results against the archived forecast",
+          {
+            "html": "<p>The probability matrix selected the winner in 47 of the 63 main-bracket games actually played: 74.6% accuracy and a Brier score of 0.1701. The four First Four games are excluded. Brier score measures probability error; lower is better.</p><p>The original bracket correctly selected 45 of 63 round-specific winning slots and two Final Four teams. It chose Arizona as champion; Michigan won. Bracket picks and forecasts of actual matchups answer different questions, because many projected bracket matchups never occur.</p><p>The model gave High Point a 57.69% chance against Wisconsin and that upset occurred. It assigned Iowa only a 15.79% chance against Florida, a consequential miss. Individual examples illustrate the forecasts, but the full-game evaluation is the stronger measure.</p>"
+          }
+        ],
+        [
+          "What the baseline changes",
+          {
+            "html": "<p>Logistic regression matched the ensemble on directional accuracy and achieved a better Brier score on the 2026 tournament. A better-seed heuristic selected 46 winners in 62 unequal-seed games; the remaining game paired two No. 1 seeds.</p><p>Those denominators differ, so the raw counts are not a clean paired comparison. They do show that this tournament provides limited evidence of added value from the more complex ensemble. The next evaluation should score all methods on the same matchup set and report probability calibration as well as accuracy.</p>"
+          }
+        ],
+        [
+          "Defects found in the postmortem",
+          {
+            "html": "<p><strong>Historical validation:</strong> Leave-One-March-Out held out a tournament season but could train on later years. It is season-held-out validation, rather than a simulation of information available at each historical prediction date. Walk-forward evaluation with dated feature snapshots remains to be implemented.</p><p><strong>Tournament structure:</strong> the frontend used incorrect semifinal regional pairings, and the simulator paired regional champions by input order. Championship probabilities need a corrected bracket definition and rerun before they can be treated as audited. That issue is separate from evaluating the archived matchup probabilities on games actually played.</p><p><strong>Explanations:</strong> the frontend included randomized illustrative feature values and assumed statistics in narrative templates. These need replacement with measured model outputs or explicit labels in the linked original app.</p><p><strong>Artifact consistency:</strong> stored outputs, the README, and the frontend contain differing metrics and probabilities. A single versioned run record is needed to resolve those discrepancies. These remain documented limitations of the original implementation.</p>"
+          }
+        ],
+        [
+          "The next version",
+          {
+            "html": "<p>Preserve the original pre-tournament snapshot, correct the bracket structure, and label any recomputed simulation separately. Connect every displayed explanation and number to an identifiable run artifact.</p><p>Use walk-forward validation and evaluate against seed-only and rating-based baselines. Report calibration, performance by round, Brier scores, and bracket scoring. The existing project demonstrates an end-to-end forecasting experiment and a candid outcome review; it has not demonstrated a robust predictive advantage.</p>"
+          }
+        ],
+        [
+          "Project links & sources",
+          {
+            "html": "<ul><li><a href=\"https://bme-march-madness-2026.vercel.app/\" target=\"_blank\" rel=\"noopener noreferrer\">Interactive March Madness application</a></li><li><a href=\"https://github.com/bme3412/march-madness-2026\" target=\"_blank\" rel=\"noopener noreferrer\">Source code and archived predictions</a></li><li><a href=\"https://www.ncaa.com/news/basketball-men/article/2026-04-06/michigan-beats-uconn-wins-2026-mens-basketball-national-championship\" target=\"_blank\" rel=\"noopener noreferrer\">Official 2026 championship result</a></li><li><a href=\"https://www.nbcsports.com/mens-college-basketball/news/march-madness-2026-bracket-schedule-score-date-time-tv-network-for-ncaa-mens-basketball-tournament\" target=\"_blank\" rel=\"noopener noreferrer\">Complete 2026 tournament results</a></li></ul>"
+          }
+        ]
+      ],
+      "eventDate": "2026-03",
+      "layout": "report",
+      "image": {
+        "src": "/writing-assets/march-madness-bracket.png",
+        "alt": "The March Madness 2026 prediction app: a four-region tournament bracket with Arizona selected as champion, teal advancing teams, and purple upset picks.",
+        "width": 1440,
+        "height": 1000,
+        "caption": "Original prediction interface, with Arizona selected as champion. The linked experiment retains the limitations documented in this postmortem.",
+        "enlargeLabel": "Enlarge the March Madness prediction app screenshot",
+        "link": {
+          "label": "Open original experiment",
+          "url": "https://bme-march-madness-2026.vercel.app/"
+        }
+      },
+      "actions": [
+        {
+          "label": "Read the source and archived predictions",
+          "url": "https://github.com/bme3412/march-madness-2026"
+        },
+        {
+          "label": "Open original experiment",
+          "url": "https://bme-march-madness-2026.vercel.app/"
+        }
+      ],
+      "metrics": [
+        {
+          "value": "74.6%",
+          "label": "Game accuracy",
+          "detail": "47 of 63 actual matchups"
+        },
+        {
+          "value": "0.1701",
+          "label": "Brier score",
+          "detail": "Probability error · lower is better"
+        },
+        {
+          "value": "45 / 63",
+          "label": "Bracket slots correct",
+          "detail": "Two Final Four teams; missed the champion"
+        }
+      ],
+      "scorecardLabel": "2026 tournament results at a glance",
+      "scorecardNote": "Reported evaluation of archived pre-tournament predictions on 63 main-bracket games. Game accuracy and bracket slots are different measures. Known simulation and explanation defects remain documented below.",
+      "footerNote": "March Madness 2026 · A tournament postmortem",
+      "updatedDate": "2026-11-16",
+      "updatedDateLabel": "November 16, 2026"
+    },
+    {
+      "slug": "claude-code-opus-4-6-hackathon",
+      "title": "Traverse: reviewing a visa-document set",
+      "category": "Hackathon journal",
+      "date": "February 10, 2026",
+      "status": "Project writeup",
+      "summary": "A hackathon prototype that coordinates requirements research, document analysis, and suggested fixes. Synthetic profiles demonstrate the workflow; coverage and review accuracy remain unevaluated.",
+      "project": "traverse",
+      "sections": [
+        [
+          "What I built",
+          {
+            "html": "<p>I built Traverse during Anthropic’s Claude Code Opus 4.6 hackathon in February 2026. The prototype reviews a document set for missing information and contradictions, then turns findings into suggested next steps.</p><p>A TypeScript orchestrator coordinates Research, Document Intelligence, and Advisory agents. The Next.js interface receives progress through Server-Sent Events. Claude Opus 4.6 supplies reasoning, document vision, and configurable web search.</p>"
+          }
+        ],
+        [
+          "The review sequence",
+          {
+            "html": "<p>Research and document extraction run in parallel. Research prepares a corridor-specific checklist; Document Intelligence extracts facts, then cross-checks requirements, dates, amounts, and information across documents. Advisory synthesizes the findings into prioritized fixes and source links.</p><p>Cached requirements are used by default, with configurable live search. That distinction matters when assessing whether a checklist reflects current guidance. Advisory output can begin when 80% of documents have been analyzed, so early guidance is provisional while the remaining documents are processed.</p>"
+          },
+          [
+            {
+              "src": "/writing-assets/traverse-architecture.webp",
+              "width": 1024,
+              "height": 1536,
+              "alt": "Flowchart: the TypeScript orchestrator runs research and document extraction in parallel, combines their outputs for cross-document analysis, and passes findings to the Advisory Agent.",
+              "caption": "Research and document extraction run in parallel, then feed cross-document analysis and advisory guidance."
+            }
+          ]
+        ],
+        [
+          "What the demonstration establishes",
+          {
+            "html": "<p>The demo uses synthetic profiles and illustrates the staged review. The repository does not establish accuracy across a measured document set, validated coverage of travel corridors, or tested performance across 40 languages.</p><p>Coverage needs to be defined by tested corridors and documents. A count of possible country pairs does not establish product coverage; language support needs the same validation.</p>"
+          }
+        ],
+        [
+          "The next evaluation",
+          {
+            "html": "<p>Start with one defined corridor and a dated set of official requirements. Build labeled document cases with known omissions and contradictions, then report detected issues, missed issues, false alarms, and the evidence behind each finding.</p><p>Test each supported language explicitly and distinguish cached from freshly retrieved guidance. The stateless prototype has no persistent database, but that alone does not establish a complete privacy assessment or a reliable submission outcome.</p>"
+          }
+        ]
+      ],
+      "sourceUrl": "https://github.com/bme3412/traverse",
+      "sourceLabel": "Traverse on GitHub",
+      "writeupDate": "2026-02-10",
+      "writeupDateLabel": "February 10, 2026",
+      "sourceNote": "Original hackathon project and implementation details.",
+      "eventDate": "2026-02-10",
+      "actions": [
+        {
+          "label": "Inspect the prototype source",
+          "url": "https://github.com/bme3412/traverse"
+        }
+      ],
+      "layout": "report",
+      "updatedDate": "2026-11-16",
+      "updatedDateLabel": "November 16, 2026"
+    },
+    {
+      "slug": "clickhouse-data-for-good-work",
+      "listed": true,
+      "title": "ClickHouse Global Hackathon: Data for Good Work",
+      "category": "Hackathon journal",
+      "date": "January 4 – February 5, 2027",
+      "eventDate": "2027-01-04",
+      "status": "Coming soon",
+      "summary": "A five-week online hackathon for projects that solve a real problem for people outside the tech industry, built on ClickHouse, AWS, and Langfuse. The writeup will follow the build.",
+      "project": null,
+      "sections": [
+        [
+          "Story to come",
+          {
+            "html": "<p>Data for Good Work is a five-week online hackathon from ClickHouse, AWS, and Langfuse, running from January 4 to February 5, 2027. The theme is building for people who do not work in tech: pick a real problem, name who it is for, and build something they could use. ClickHouse, AWS, and Langfuse are the required stack, with any language model.</p><p>What I built, how it was made, and what the evidence shows will be added here after the event.</p><p><a href=\"https://globalhackathon.clickhouse.com/\" target=\"_blank\" rel=\"noopener noreferrer\">About Data for Good Work</a>.</p>"
+          }
+        ]
+      ]
+    },
+    {
+      "slug": "fireworks-ultra-fast-buildathon",
+      "listed": true,
+      "title": "Fireworks Ultra-fast Buildathon",
+      "category": "Hackathon journal",
+      "date": "December 14–20, 2026",
+      "eventDate": "2026-12-14",
+      "status": "Coming soon",
+      "summary": "A seven-day online buildathon: start a new project with a coding agent connected to Fireworks Nexus. The writeup will follow the build.",
+      "project": null,
+      "sections": [
+        [
+          "Story to come",
+          {
+            "html": "<p>The Fireworks Ultra-fast Buildathon runs online from December 14 to 20, 2026. Entrants start a new project during the week, build it with a coding agent connected to Fireworks Nexus, and submit a working project and demo video.</p><p>What I built, how it was made, and what the evidence shows will be added here after the event.</p><p><a href=\"https://ultra-fast-buildathon.fireworks.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">About the Buildathon</a>.</p>"
+          }
+        ]
+      ]
+    },
+    {
+      "slug": "nfl-innovation-hub-challenge",
+      "listed": true,
+      "title": "NFL Innovation Hub Challenge",
+      "category": "Innovation challenge",
+      "date": "December 14, 2026 – March 1, 2027",
+      "eventDate": "2026-12-14",
+      "status": "Coming soon",
+      "summary": "An NFL challenge, powered by Accenture, for solutions in operations, fan experience, and global fan growth. Applications are open through March 1, 2027. The writeup will follow.",
+      "project": null,
+      "sections": [
+        [
+          "Story to come",
+          {
+            "html": "<p>The NFL Innovation Hub Challenge, powered by Accenture, takes applications from December 14, 2026 to March 1, 2027. Its categories cover intelligent operations and decisioning, personalized fan experiences and commerce, and global fan growth. Finalists are selected in March, go through a virtual qualifier, and a select group presents at the 2027 NFL Draft in Washington, DC.</p><p>What I built, how it was made, and what the evidence shows will be added here after the event.</p><p><a href=\"https://www.nfl.com/partners/innovation-hub/\" target=\"_blank\" rel=\"noopener noreferrer\">About the Innovation Hub Challenge</a>.</p>"
+          }
+        ]
+      ]
+    },
+    {
+      "slug": "aws-amplify-your-ideas",
+      "listed": true,
+      "title": "AWS Amplify Your Ideas",
+      "category": "Hackathon journal",
+      "date": "December 7, 2026 – January 15, 2027",
+      "eventDate": "2026-12-07",
+      "status": "Coming soon",
+      "summary": "An online AWS hackathon: build an original web app with AWS Amplify and ship it live. The writeup will follow the build.",
+      "project": null,
+      "sections": [
+        [
+          "Story to come",
+          {
+            "html": "<p>Amplify Your Ideas is an online AWS Builder Center hackathon running from December 7, 2026 to January 15, 2027. Entries are original web apps built with the Amplify skill in the AWS Agent Toolkit and deployed live on AWS Amplify, submitted with a public repository, a demo video under three minutes, and a written article.</p><p>What I built, how it was made, and what the evidence shows will be added here after the event.</p><p><a href=\"https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas\" target=\"_blank\" rel=\"noopener noreferrer\">About Amplify Your Ideas</a>.</p>"
+          }
+        ]
+      ]
+    }
+  ],
+  "projects": {
+    "hybrid-rerank-search": {
+      "slug": "hybrid-rerank-search",
+      "name": "Hybrid Reranking Search",
+      "status": "Local prototype",
+      "repository": "https://github.com/bme3412/dynamic-context-assembler/tree/main/02-hybrid-rerank-search",
+      "audience": "Engineers choosing a retrieval stack, and anyone deciding whether a reranker is worth its latency on their own data.",
+      "contribution": "Built the retrievers, fusion, reranker, Postgres schema and ingest, the ablation harness and its reports, and the search and benchmark pages.",
+      "evidence": "On FiQA, dense search alone scored 0.369 nDCG@10 and fusing in BM25 lowered it to 0.331. On SciFact, fusion won at 0.720. The reranker never beat the best configuration without it, at 30 to 50 times the latency. The harness agrees with published BEIR baselines.",
+      "nextEvidence": "Try weighted fusion and routing by query type, run all 648 FiQA questions, and measure a faster ONNX or GPU reranker on the same data."
+    },
+    "celtics-resale-tracker": {
+      "slug": "celtics-resale-tracker",
+      "name": "Celtics Resale Tracker",
+      "status": "Personal dataset",
+      "audience": "Fans deciding when to buy, and anyone building a longitudinal dataset from a market that changes by the minute.",
+      "contribution": "Built the fetch and schedule, the DuckDB and Parquet store, the seat classes, the snapshot comparisons, and the charts and short film.",
+      "evidence": "For the Hornets on December 2, the cheapest seat fell from $55 three days out to $22 one minute before tip, and 79% of the tickets were gone. For a Sixers preseason game, the cheapest balcony seat roughly doubled in the last three hours as listings fell from 188 to 6.",
+      "nextEvidence": "Track more games, especially high-demand ones, to test whether the late price rise is the rule when demand is real."
+    },
+    "dynamic-context-assembler": {
+      "slug": "dynamic-context-assembler",
+      "name": "Dynamic Context Assembler",
+      "status": "Live demo",
+      "url": "https://dynamic-context-assembler.vercel.app/",
+      "urlLabel": "Open the live demo",
+      "repository": "https://github.com/bme3412/dynamic-context-assembler/tree/main/01-context-assembler",
+      "audience": "Engineers deciding what a model request should carry, and readers learning how a context window fills up.",
+      "contribution": "Built the assembler library and its selection strategies, the BM25 retrieval and lookup tools, the agent loop and recorded runs, the explainer and demo app, and the two short demo films.",
+      "evidence": "A property test and a 1,512-combination test check that no request exceeds its budget. On one recorded nine-question task, rebuilding the request each step read about 30 times fewer input tokens than loading every page, and answered 9 of 9 against 8 of 9.",
+      "nextEvidence": "Repeat the agent runs to measure variance, grade model answers across the full question and setting matrix, and test on a corpus larger than 37 pages with a second retriever."
+    },
+    "stortebeker-and-co": {
+      "slug": "stortebeker-and-co",
+      "name": "Störtebeker & Co.",
+      "status": "Hackathon entry",
+      "url": "https://www.youtube.com/watch?v=40aRvxlrM90",
+      "urlLabel": "Watch the trailer",
+      "repository": "https://github.com/bme3412/black-forest-labs-hackathon-dec-2026",
+      "audience": "RTL’s TV audience and the Black Forest Labs and RTL judges reviewing series pitches.",
+      "contribution": "Wrote the series concept, script, and prompt system; built the FLUX generation CLI with a budget guard and request log, the dubbing and scene-cutting scripts, and the storyboard site.",
+      "evidence": "A finished 5:29 trailer, “All Hands,” is published on YouTube. The repository holds the scripts and prompts for all nine scenes and a log of all 572 FLUX requests, totaling $136.38.",
+      "nextEvidence": "Report the judges’ scores against the track’s criteria, and make the cut reproducible from published media."
+    },
+    "ambio-daily": {
+      "slug": "ambio-daily",
+      "name": "Ambio Daily",
+      "status": "Interactive concept",
+      "url": "https://claude.ai/artifact/LewfuThKkyP7ze5fanRBXC",
+      "urlLabel": "Open interactive concept",
+      "audience": "Intermediate French learners at B1–B2 level.",
+      "contribution": "Designed a Listen → Talk → Speak routine with vocabulary support, conversation recaps, and saved expressions.",
+      "evidence": "An 86-second recorded demo and an interactive concept show the intended experience. The portfolio does not run live tutoring or pronunciation assessment.",
+      "nextEvidence": "Demonstrate a complete live session, then measure repeat use and whether learners reuse the expressions they practiced."
+    },
+    "cape-cod-traffic": {
+      "slug": "cape-cod-traffic",
+      "name": "Cape Cod Traffic",
+      "status": "Live website",
+      "url": "https://cape-cod-traffic.com/",
+      "urlLabel": "Visit Cape Cod Traffic",
+      "audience": "Cape Cod visitors deciding when to leave, where to go, and what to do.",
+      "contribution": "Built the traffic dashboard, beach catalog, conversational planner, and scheduled data collection with spending controls.",
+      "evidence": "PostHog charts show summer usage peaking at roughly 1,000 daily and 1,800 weekly active users. These are approximate chart readings.",
+      "nextEvidence": "Measure returning visitors and feature adoption, including how often the planner helps complete a trip plan."
+    },
+    "cinematic-alchemy": {
+      "slug": "cinematic-alchemy",
+      "name": "Cinematic Alchemy",
+      "status": "Hackathon prototype",
+      "repository": "https://github.com/bme3412/gemini-hackathon-2026",
+      "audience": "Filmmakers and creative experimenters exploring transitions between scenes.",
+      "contribution": "Built scene selection, editable creative direction, structured screenplay generation, keyframe generation, and video-job orchestration.",
+      "evidence": "The repository contains a prepared demonstration and a live generation path. The portfolio image is a studio concept; a fresh successful video run is not demonstrated here.",
+      "nextEvidence": "Present the actual keyframes and playable result together, then compare transition quality with text-only generation across a repeatable set of scene pairs."
+    },
+    "equity-research-agent": {
+      "slug": "equity-research-agent",
+      "name": "Equity Research Agent",
+      "status": "Research prototype",
+      "audience": "Researchers maintaining company coverage across earnings cycles.",
+      "contribution": "Built focused extraction, evidence labels, quarterly assessments, thesis history, report generation, and code-generated financial workbooks.",
+      "evidence": "Implementation notes describe connected research artifacts and workbook checks. A sample report, workbook, and reproducible quality evaluation are not included in this portfolio.",
+      "nextEvidence": "Publish a source-linked report and workbook, audit the balancing plug, and distinguish failed validation from a neutral investment assessment."
+    },
+    "clarity-3-1": {
+      "slug": "clarity-3-1",
+      "name": "Clarity 3.1",
+      "status": "Evaluated prototype",
+      "audience": "Researchers asking questions across company earnings materials.",
+      "contribution": "Built intent-based retrieval, structured metric tools, bounded tool use, and an evaluation framework for answer quality and latency.",
+      "evidence": "December 2025 project measurements report accuracy improving from 65.0% to 79.5%. The separate dense-versus-hybrid experiment contains only ten queries.",
+      "nextEvidence": "Run a larger held-out evaluation with human-checked answers, category-level scores, and a comparison of routing against fixed retrieval strategies."
+    },
+    "march-madness": {
+      "slug": "march-madness",
+      "name": "March Madness",
+      "status": "Evaluated experiment",
+      "url": "https://bme-march-madness-2026.vercel.app/",
+      "urlLabel": "Open original experiment",
+      "repository": "https://github.com/bme3412/march-madness-2026",
+      "audience": "Bracket-pool participants and readers exploring probabilistic forecasts.",
+      "contribution": "Built the data pipeline, three-model ensemble, matchup forecasts, 10,000-run simulator, interactive bracket, and tournament postmortem.",
+      "evidence": "The archived forecasts selected 47 of 63 actual-game winners (74.6%), with a Brier score of 0.1701. The original bracket got 45 of 63 winning slots right and missed the champion.",
+      "nextEvidence": "Correct semifinal pairings and illustrative explanations, use walk-forward validation, and connect the interface to one versioned prediction record."
+    },
+    "traverse": {
+      "slug": "traverse",
+      "name": "Traverse",
+      "status": "Hackathon prototype",
+      "repository": "https://github.com/bme3412/traverse",
+      "audience": "Visa applicants reviewing a document set before submission.",
+      "contribution": "Built a TypeScript orchestrator for research, document analysis, advisory guidance, and streamed progress.",
+      "evidence": "The repository documents a three-agent prototype using synthetic profiles. It does not establish validated coverage by corridor or language, or measured error-detection accuracy.",
+      "nextEvidence": "Evaluate a defined corridor and document set, recording missed issues, false alarms, source freshness, and performance across tested languages."
+    }
+  }
+}

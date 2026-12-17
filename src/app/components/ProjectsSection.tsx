@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import type { ComponentType } from "react";
+import type { ComponentType, KeyboardEvent } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   BrainIcon,
   ChartIcon,
@@ -20,6 +21,7 @@ import {
   GitHubIcon,
 } from "@/app/icons";
 import { projects, type Project } from "@/data/projects";
+import { articles, listDate } from "@/data/writing";
 import { ProjectModal } from "./ProjectModal";
 
 const iconComponents: Record<string, ComponentType> = {
@@ -36,6 +38,18 @@ const iconComponents: Record<string, ComponentType> = {
   layers: LayersIcon,
   database: DatabaseIcon,
 };
+
+type Tab = "projects" | "writing";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "projects", label: "Active Projects" },
+  { id: "writing", label: "Writing" },
+];
+
+function subscribeToHash(callback: () => void) {
+  window.addEventListener("hashchange", callback);
+  return () => window.removeEventListener("hashchange", callback);
+}
 
 function ChevronDownIcon() {
   return (
@@ -55,13 +69,21 @@ export function ProjectsSection() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [showScrollHint, setShowScrollHint] = useState(true);
+  // "/#writing" (used by the article pages' back links) opens the Writing tab.
+  const hash = useSyncExternalStore(subscribeToHash, () => window.location.hash, () => "");
+  const [chosenTab, setActiveTab] = useState<Tab | null>(null);
+  const activeTab: Tab = chosenTab ?? (hash === "#writing" ? "writing" : "projects");
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({
+    projects: null,
+    writing: null,
+  });
   const trackRef = useRef<HTMLDivElement | null>(null);
   const rafId = useRef<number>(0);
 
   const lightboxCloseRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
+    const handleKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
       // Close only the topmost layer.
       if (lightboxSrc) setLightboxSrc(null);
@@ -99,7 +121,17 @@ export function ProjectsSection() {
       element.removeEventListener("scroll", evaluateScroll);
       window.removeEventListener("resize", evaluateScroll);
     };
-  }, [evaluateScroll]);
+  }, [evaluateScroll, activeTab]);
+
+  const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const index = TABS.findIndex((t) => t.id === activeTab);
+    const step = event.key === "ArrowRight" ? 1 : -1;
+    const next = TABS[(index + step + TABS.length) % TABS.length].id;
+    setActiveTab(next);
+    tabRefs.current[next]?.focus();
+  };
 
   const handleScrollHint = () => {
     const el = trackRef.current;
@@ -114,10 +146,63 @@ export function ProjectsSection() {
       style={{ animationDelay: "0.2s" }}
     >
       <header className="projects-header">
-        <p className="projects-title">Active Projects</p>
+        <div className="projects-tabs" role="tablist" aria-label="Portfolio sections">
+          {TABS.map((tab) => {
+            const selected = tab.id === activeTab;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tab.id] = el;
+                }}
+                id={`tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`panel-${tab.id}`}
+                tabIndex={selected ? 0 : -1}
+                className={`projects-tab${selected ? " projects-title" : ""}`}
+                onClick={() => setActiveTab(tab.id)}
+                onKeyDown={handleTabKey}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </header>
 
-      <div className="projects-viewport">
+      {activeTab === "writing" ? (
+        <div
+          className="writing-panel"
+          id="panel-writing"
+          role="tabpanel"
+          aria-labelledby="tab-writing"
+        >
+          <ul className="writing-list">
+            {articles.map((article) => (
+              <li key={article.slug}>
+                <Link className="writing-item" href={`/writing/${article.slug}`}>
+                  <span className="writing-date">
+                    {article.category} · {listDate(article)}
+                  </span>
+                  <span className="writing-title">
+                    {article.title}
+                    <span className="writing-arrow" aria-hidden="true">→</span>
+                  </span>
+                  <span className="writing-summary">{article.summary}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+      <div
+        className="projects-viewport"
+        id="panel-projects"
+        role="tabpanel"
+        aria-labelledby="tab-projects"
+      >
         <div
           className="projects-track"
           role="list"
@@ -222,6 +307,7 @@ export function ProjectsSection() {
           </button>
         )}
       </div>
+      )}
 
       {selectedProject && (
         <ProjectModal
