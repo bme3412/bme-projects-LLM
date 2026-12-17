@@ -28,6 +28,7 @@ export function ProjectModal({ projects, index, onNavigate, onClose }: ModalProp
   const total = projects.length;
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const overlayRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
@@ -66,8 +67,8 @@ export function ProjectModal({ projects, index, onNavigate, onClose }: ModalProp
   }, [index, projects, total]);
 
   const trapFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "Tab" || !dialogRef.current) return;
-    const focusable = dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE);
+    if (event.key !== "Tab" || !overlayRef.current) return;
+    const focusable = overlayRef.current.querySelectorAll<HTMLElement>(FOCUSABLE);
     if (focusable.length === 0) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
@@ -90,7 +91,30 @@ export function ProjectModal({ projects, index, onNavigate, onClose }: ModalProp
       aria-labelledby={titleId}
       onClick={onClose}
       onKeyDown={trapFocus}
+      ref={overlayRef}
     >
+      <button
+        type="button"
+        className="modal-side-nav modal-side-prev"
+        onClick={(e) => {
+          e.stopPropagation();
+          go(-1);
+        }}
+        aria-label="Previous project"
+      >
+        <span aria-hidden="true">‹</span>
+      </button>
+      <button
+        type="button"
+        className="modal-side-nav modal-side-next"
+        onClick={(e) => {
+          e.stopPropagation();
+          go(1);
+        }}
+        aria-label="Next project"
+      >
+        <span aria-hidden="true">›</span>
+      </button>
       <div className="project-modal" ref={dialogRef} onClick={(e) => e.stopPropagation()}>
         <ProjectGallery key={project.title} project={project} />
 
@@ -102,23 +126,15 @@ export function ProjectModal({ projects, index, onNavigate, onClose }: ModalProp
               </span>
               {project.date && <span> · {project.date}</span>}
             </p>
-            <div className="modal-nav">
-              <button type="button" className="modal-nav-button" onClick={() => go(-1)} aria-label="Previous project">
-                ‹
-              </button>
-              <button type="button" className="modal-nav-button" onClick={() => go(1)} aria-label="Next project">
-                ›
-              </button>
-              <button
-                ref={closeRef}
-                type="button"
-                className="modal-nav-button modal-close"
-                onClick={onClose}
-                aria-label="Close details"
-              >
-                ×
-              </button>
-            </div>
+            <button
+              ref={closeRef}
+              type="button"
+              className="modal-nav-button modal-close"
+              onClick={onClose}
+              aria-label="Close details"
+            >
+              ×
+            </button>
           </div>
 
           <h2 id={titleId} className="modal-title">

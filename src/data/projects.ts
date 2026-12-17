@@ -210,7 +210,7 @@ const allProjects: Project[] = [
   {
     title: "Equity Research Agent",
     featured: true,
-    href: "https://bme-equity-research-agent.vercel.app",
+    articleSlug: "equity-research-agent",
     date: "Feb 2026",
     githubUrl: "https://github.com/bme3412/equity-research-agent",
     details: {
@@ -234,6 +234,7 @@ const allProjects: Project[] = [
   {
     title: "Clarity 3.1",
     featured: true,
+    articleSlug: "clarity-financial-intelligence-rag",
     href: "https://bme-clarity-3.vercel.app",
     date: "Nov 2025",
     githubUrl: "https://github.com/bme3412/clarity-3.1",

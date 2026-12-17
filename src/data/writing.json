@@ -1055,8 +1055,6 @@
       "slug": "equity-research-agent",
       "name": "Equity Research Agent",
       "status": "Research prototype",
-      "url": "https://bme-equity-research-agent.vercel.app",
-      "urlLabel": "Open the app",
       "repository": "https://github.com/bme3412/equity-research-agent",
       "audience": "Researchers maintaining company coverage across earnings cycles.",
       "contribution": "Built the extraction steps, quarterly assessments, rolling thesis, report generator, deterministic checks, and the Excel model builder.",

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
 import type { ComponentType, KeyboardEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -68,7 +67,6 @@ function ChevronDownIcon() {
 
 export function ProjectsSection() {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [showScrollHint, setShowScrollHint] = useState(true);
   // "/#writing" (used by the article pages' back links) opens the Writing tab.
   const hash = useSyncExternalStore(subscribeToHash, () => window.location.hash, () => "");
@@ -81,25 +79,13 @@ export function ProjectsSection() {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const rafId = useRef<number>(0);
 
-  const lightboxCloseRef = useRef<HTMLButtonElement | null>(null);
-
   useEffect(() => {
     const handleKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      // Close only the topmost layer.
-      if (lightboxSrc) setLightboxSrc(null);
-      else setSelectedIndex(null);
+      if (event.key === "Escape") setSelectedIndex(null);
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [lightboxSrc]);
-
-  useEffect(() => {
-    if (!lightboxSrc) return;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    lightboxCloseRef.current?.focus();
-    return () => previouslyFocused?.focus();
-  }, [lightboxSrc]);
+  }, []);
 
   const evaluateScroll = useCallback(() => {
     cancelAnimationFrame(rafId.current);
@@ -222,14 +208,7 @@ export function ProjectsSection() {
                 style={{ animationDelay: `${0.35 + index * 0.04}s` }}
                 role="listitem"
               >
-                <div
-                  className={`project-thumb${thumbnail ? " project-thumb-clickable" : ""}`}
-                  onClick={thumbnail ? () => setLightboxSrc(thumbnail) : undefined}
-                  role={thumbnail ? "button" : undefined}
-                  aria-label={thumbnail ? `Expand ${project.title} screenshot` : undefined}
-                  tabIndex={thumbnail ? 0 : undefined}
-                  onKeyDown={thumbnail ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setLightboxSrc(thumbnail); } } : undefined}
-                >
+                <div className="project-thumb">
                   {thumbnail ? (
                     <Image
                       src={thumbnail}
@@ -326,39 +305,6 @@ export function ProjectsSection() {
           onNavigate={setSelectedIndex}
           onClose={() => setSelectedIndex(null)}
         />
-      )}
-
-      {lightboxSrc && createPortal(
-        <div
-          className="lightbox-overlay"
-          onClick={() => setLightboxSrc(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Image preview"
-        >
-          <div className="lightbox-frame" onClick={(e) => e.stopPropagation()}>
-            <button
-              ref={lightboxCloseRef}
-              className="lightbox-close"
-              onClick={() => setLightboxSrc(null)}
-              aria-label="Close image"
-              type="button"
-            >
-              ×
-            </button>
-            <Image
-              src={lightboxSrc}
-              alt="Project screenshot expanded"
-              width={1400}
-              height={900}
-              style={{ width: "100%", height: "100%", objectFit: "contain" }}
-              sizes="95vw"
-              priority
-            />
-          </div>
-        </div>,
-
-        document.body
       )}
     </section>
   );
