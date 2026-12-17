@@ -966,6 +966,11 @@ button.project-action:hover {
   border: 0;
 }
 
+:where(a, button, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-electric);
+  outline-offset: 3px;
+}
+
 [data-animate] {
   opacity: 0;
   transform: translateY(18px);

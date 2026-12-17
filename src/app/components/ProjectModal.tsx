@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect, useId, useRef } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import type { Project } from "@/data/projects";
 
@@ -8,12 +11,54 @@ type ModalProps = {
   onClose: () => void;
 };
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function ProjectModal({ project, onClose }: ModalProps) {
-  return (
-    <div className="modal-overlay" role="dialog" aria-modal="true">
-      <div className="project-modal">
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    return () => previouslyFocused?.focus();
+  }, []);
+
+  const trapFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Tab" || !dialogRef.current) return;
+    const focusable =
+      dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  return createPortal(
+    <div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={onClose}
+      onKeyDown={trapFocus}
+    >
+      <div
+        className="project-modal"
+        ref={dialogRef}
+        onClick={(e) => e.stopPropagation()}
+      >
         <button
+          ref={closeRef}
           className="modal-close"
+          type="button"
           onClick={onClose}
           aria-label="Close details"
         >
@@ -23,7 +68,7 @@ export function ProjectModal({ project, onClose }: ModalProps) {
         <header className="modal-header">
           <div>
             <p className="project-index modal-index">Case Study</p>
-            <h2>{project.title}</h2>
+            <h2 id={titleId}>{project.title}</h2>
             <a
               className="modal-cta"
               href={project.href}
@@ -72,6 +117,7 @@ export function ProjectModal({ project, onClose }: ModalProps) {
 
         <p className="modal-built-with">{project.details.builtWith}</p>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

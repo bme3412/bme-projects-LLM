@@ -120,3 +120,16 @@ export function DatabaseIcon() {
   );
 }
 
+export function GitHubIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" role="img" aria-hidden="true">
+      <path
+        d="M8.5 16.5c-4 1.2-4-2.5-5.5-3m11 6v-2.8c0-.8-.1-1.2.5-1.8 2.6-.3 5.5-1.3 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-.98-.3-3.2 1.2a11 11 0 0 0-5.6 0C7 1.2 6 1.5 6 1.5a4.2 4.2 0 0 0-.1 3.2 4.6 4.6 0 0 0-1.3 3.3c0 4.6 2.9 5.6 5.5 6 .6.6.5 1 .5 1.8V20"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

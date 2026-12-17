@@ -17,6 +17,7 @@ import {
   ShieldIcon,
   LayersIcon,
   DatabaseIcon,
+  GitHubIcon,
 } from "@/app/icons";
 import { projects, type Project } from "@/data/projects";
 import { ProjectModal } from "./ProjectModal";
@@ -50,34 +51,6 @@ function ChevronDownIcon() {
   );
 }
 
-function GitHubIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" role="img" aria-hidden="true">
-      <path
-        d="M8.5 16.5c-4 1.2-4-2.5-5.5-3m11 6v-2.8c0-.8-.1-1.2.5-1.8 2.6-.3 5.5-1.3 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-.98-.3-3.2 1.2a11 11 0 0 0-5.6 0C7 1.2 6 1.5 6 1.5a4.2 4.2 0 0 0-.1 3.2 4.6 4.6 0 0 0-1.3 3.3c0 4.6 2.9 5.6 5.5 6 .6.6.5 1 .5 1.8V20"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-const prefetchedUrls = new Set<string>();
-
-function prefetchImages(urls: string[]) {
-  urls.forEach((url) => {
-    if (prefetchedUrls.has(url)) return;
-    prefetchedUrls.add(url);
-    const link = document.createElement("link");
-    link.rel = "prefetch";
-    link.as = "image";
-    link.href = url;
-    document.head.appendChild(link);
-  });
-}
-
 export function ProjectsSection() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
@@ -85,16 +58,25 @@ export function ProjectsSection() {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const rafId = useRef<number>(0);
 
+  const lightboxCloseRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setLightboxSrc(null);
-        setSelectedProject(null);
-      }
+      if (event.key !== "Escape") return;
+      // Close only the topmost layer.
+      if (lightboxSrc) setLightboxSrc(null);
+      else setSelectedProject(null);
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, []);
+  }, [lightboxSrc]);
+
+  useEffect(() => {
+    if (!lightboxSrc) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    lightboxCloseRef.current?.focus();
+    return () => previouslyFocused?.focus();
+  }, [lightboxSrc]);
 
   const evaluateScroll = useCallback(() => {
     cancelAnimationFrame(rafId.current);
@@ -153,11 +135,6 @@ export function ProjectsSection() {
                 data-animate
                 style={{ animationDelay: `${0.35 + index * 0.04}s` }}
                 role="listitem"
-                onMouseEnter={() => {
-                  if (project.details.screenshots?.length) {
-                    prefetchImages(project.details.screenshots);
-                  }
-                }}
               >
                 <div
                   className={`project-thumb${thumbnail ? " project-thumb-clickable" : ""}`}
@@ -165,7 +142,7 @@ export function ProjectsSection() {
                   role={thumbnail ? "button" : undefined}
                   aria-label={thumbnail ? `Expand ${project.title} screenshot` : undefined}
                   tabIndex={thumbnail ? 0 : undefined}
-                  onKeyDown={thumbnail ? (e) => { if (e.key === "Enter" || e.key === " ") setLightboxSrc(thumbnail); } : undefined}
+                  onKeyDown={thumbnail ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setLightboxSrc(thumbnail); } } : undefined}
                 >
                   {thumbnail ? (
                     <Image
@@ -263,6 +240,7 @@ export function ProjectsSection() {
         >
           <div className="lightbox-frame" onClick={(e) => e.stopPropagation()}>
             <button
+              ref={lightboxCloseRef}
               className="lightbox-close"
               onClick={() => setLightboxSrc(null)}
               aria-label="Close image"

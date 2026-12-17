@@ -11,16 +11,16 @@ Personal portfolio for Brendan — Senior Analyst, Global Technology Equity Stra
 A single-page portfolio built to communicate two things quickly:
 
 1. **Who I am** — finance background, AI engineering skillset, what I'm looking for
-2. **What I've built** — 11 projects spanning RAG systems, AI agents, financial analysis tools, and more
+2. **What I've built** — 13 projects spanning RAG systems, AI agents, financial analysis tools, and more
 
 ---
 
 ## Stack
 
-- **Framework:** Next.js 15 (App Router, Server + Client Components)
+- **Framework:** Next.js 16 (App Router, Server + Client Components)
 - **Styling:** Tailwind CSS + custom CSS (no component library)
 - **Fonts:** DM Serif Display, DM Sans, JetBrains Mono via `next/font/google`
-- **Images:** `next/image` with AVIF/WebP optimization, lazy loading, prefetch on hover
+- **Images:** `next/image` with AVIF/WebP optimization, lazy loading
 - **Analytics:** Vercel Analytics
 - **Deployment:** Vercel
 
