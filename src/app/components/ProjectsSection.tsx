@@ -148,7 +148,7 @@ export function ProjectsSection() {
                 aria-selected={selected}
                 aria-controls={`panel-${tab.id}`}
                 tabIndex={selected ? 0 : -1}
-                className={`projects-tab${selected ? " projects-title" : ""}`}
+                className={`projects-tab${selected ? " is-active" : ""}`}
                 onClick={() => setActiveTab(tab.id)}
                 onKeyDown={handleTabKey}
               >

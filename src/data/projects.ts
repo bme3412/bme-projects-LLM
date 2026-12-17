@@ -115,26 +115,26 @@ const allProjects: Project[] = [
     },
   },
   {
-    title: "Ambio Daily",
-    href: "https://claude.ai/artifact/LewfuThKkyP7ze5fanRBXC",
+    title: "Mobile Ambio",
     date: "Nov 2026",
     articleSlug: "ambio-ai-language-partner",
     iconKey: "globe",
     details: {
       summary:
-        "A French-learning concept that connects a daily story to conversation and reading aloud. The recorded demo shows vocabulary support, corrections, and expressions carried between activities.",
-      builtWith:
-        "Claude artifact (interactive concept), recorded video demo",
+        "An iPhone app for practicing conversations out loud in five languages. Pick a situation, like feeding a friend at a busy taquería, and talk it through live with an AI partner that answers in its own voice.",
+      builtWith: "Expo, React Native, TypeScript, Supabase, OpenAI Realtime, ElevenLabs, Vercel",
       problem:
-        "Intermediate language learners practice listening, speaking, and pronunciation in separate apps, so new expressions rarely carry from one activity into the next.",
+        "Exercises teach you to recognize words, but speaking means understanding someone at full speed and answering before the moment passes. That's hard to practice without a patient partner.",
       modalDetail:
-        "Designed a daily Listen → Talk → Speak routine for B1–B2 French learners: listen to an episode, discuss it with an AI tutor, and practice reading aloud, with saved expressions, conversation recaps, and daily progress, supported by English translations and explanations.",
+        "Pick a language (Mexican Spanish, French, Italian, German, or Japanese), a level from beginner to advanced, and a few interests, and Ambio suggests situations with a brief and a goal. Calls stream through a Node gateway on Vercel: OpenAI's Realtime API listens and replies, ElevenLabs voices French, and Supabase stores accounts, transcripts, and recordings behind row-level security. You can interrupt mid-sentence, replay a line, slow it down, or see it in English.",
       impact:
-        "An 86-second recorded demo and an interactive concept show the intended experience (the concept requires a Claude sign-in). Tutoring quality, pronunciation feedback, and learning outcomes have not been evaluated yet.",
-      screenshots: ["/screenshots/ambio-home-preview.webp"],
+        "Automated checks against the staging server pass with real French speech: recognition and replies, exact replay, interruptions, and account isolation. It runs as an internal iPhone development build. Audio on a physical phone, accessibility, and purchases are still untested, and nobody else has used it yet.",
+      screenshots: ["/screenshots/mobile-ambio-call.jpg"],
       media: [
-        {type: "image", src: "/screenshots/ambio-home-preview.webp", alt: "Ambio Listen, Talk, and Speak experiences shown side by side on three phones.", width: 1900, height: 1202},
-        {type: "video", src: "/writing-assets/ambio-demo.mp4", poster: "/writing-assets/ambio-demo-poster.jpg", alt: "Ambio Daily recorded concept demo"},
+        { type: "image", src: "/screenshots/mobile-ambio-call.jpg", alt: "A live call in Spanish: Ambio says the al pastor ran out and asks how much time you have, with Replay, English, Hint and mic controls.", width: 398, height: 852 },
+        { type: "image", src: "/writing-assets/mobile-ambio-first-conversation.jpg", alt: "Four screens: choosing topics, suggested conversations, the brief for feeding a friend at a taqueria, and a live call.", width: 1660, height: 864 },
+        { type: "image", src: "/writing-assets/mobile-ambio-onboarding.jpg", alt: "Setup screens: welcome, picking a language, choosing a level, and picking a style.", width: 1660, height: 864 },
+        { type: "image", src: "/writing-assets/mobile-ambio-styles.jpg", alt: "The home screen in five visual styles.", width: 2070, height: 864 },
       ],
     },
   },

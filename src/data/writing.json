@@ -423,43 +423,74 @@
     },
     {
       "slug": "ambio-ai-language-partner",
-      "title": "Ambio Daily: a connected language-practice routine",
-      "category": "Product design",
+      "title": "Mobile Ambio: practicing real conversations out loud",
+      "category": "iPhone app",
       "date": "November 2026",
-      "status": "Concept note",
-      "summary": "An interactive concept for intermediate French learners: listen to a story, discuss it, and practice reading aloud. The demo makes the routine visible; learning outcomes still need testing.",
+      "status": "Project writeup",
+      "summary": "An iPhone app where you pick a situation, like feeding a friend at a taquería with ten minutes to spare, and talk it through out loud with an AI partner. It works end to end against a staging server. What I haven't tested yet is how it feels on a real phone.",
       "project": "ambio-daily",
-      "sections": [
-        [
-          "The experience I designed",
-          {
-            "html": "<p>Listen introduces a story with vocabulary explanations. Talk opens a conversation with an AI partner, including corrections and help controls. Speak focuses on reading aloud. Saved expressions and conversation recaps connect the activities into a daily routine.</p><p>The concept targets French at B1–B2 level, with English translations and explanations. Its central product question is whether using the same material across listening and speaking makes practice easier to continue.</p>"
-          }
-        ],
-        [
-          "Watch the recorded demo",
-          {
-            "html": "<video class=\"article-demo-video\" controls playsinline preload=\"none\" poster=\"/writing-assets/ambio-demo-poster.jpg\" width=\"1920\" height=\"1080\" aria-label=\"Ambio Daily recorded concept demo\"><source src=\"/writing-assets/ambio-demo.mp4\" type=\"video/mp4\">Your browser does not support embedded video. <a href=\"/writing-assets/ambio-demo.mp4\">Watch the recorded demo</a>.</video><p>The 86-second recording shows the intended interaction. Live tutoring and pronunciation assessment do not run in this portfolio. The linked interactive concept requires Claude sign-in.</p>"
-          }
-        ],
-        [
-          "What to validate next",
-          {
-            "html": "<p>A complete live session should show a learner making a mistake, receiving useful feedback, and applying the correction. Pronunciation feedback needs its own quality check.</p><p>Follow-up testing should measure whether learners return and reuse expressions in later conversations. The current evidence demonstrates interface and routine design; retention and learning gains remain unmeasured.</p>"
-          }
-        ]
-      ],
       "writeupDate": "2026-11-16",
       "writeupDateLabel": "November 16, 2026",
-      "actions": [
-        {
-          "label": "Open interactive concept · sign-in required",
-          "url": "https://claude.ai/artifact/LewfuThKkyP7ze5fanRBXC"
-        }
-      ],
       "layout": "report",
-      "updatedDate": "2026-11-16",
-      "updatedDateLabel": "November 16, 2026"
+      "updatedDate": "2026-12-16",
+      "updatedDateLabel": "December 16, 2026",
+      "image": {
+        "src": "/writing-assets/mobile-ambio-first-conversation.jpg",
+        "alt": "Four screens: choosing topics, a list of suggested conversations, the brief for feeding a friend at a taquería, and a live call where Ambio speaks Spanish.",
+        "width": 1660,
+        "height": 864,
+        "caption": "From interests to a live call, in the offline demo. These are browser previews of the iPhone app at phone size, not screenshots from a phone."
+      },
+      "sections": [
+        [
+          "Why I built it",
+          {
+            "html": "<p>Reading and tapping through exercises is one thing. Speaking is another: understanding someone at full speed and answering before the moment passes. That's hard to practice without a patient partner.</p><p>Mobile Ambio is meant to feel like rehearsal. You pick a situation you might actually be in, get a short brief and a goal, and talk it through out loud. It grew out of Ambio Daily, an earlier browser concept for French learners, and became an iPhone app with five languages and live voice.</p>"
+          }
+        ],
+        [
+          "How a conversation works",
+          {
+            "html": "<p>Setup takes four short steps: a language (Mexican Spanish, French, Italian, German, or Japanese), a level from just starting to advanced, a visual style, and a few interests. Ambio then suggests conversations that fit, such as finding Grandma a room without stairs in Oaxaca or debating a product trade-off with a teammate.</p><p>Each one has a situation and a goal or two. You can talk live or start by text. In a call you tap the mic to speak and tap again to send, and tapping while Ambio is talking interrupts it, the way you would cut someone off in real life. Any line can be replayed, slowed down, or shown in English, and history keeps every call by day.</p>"
+          },
+          [
+            {
+              "src": "/writing-assets/mobile-ambio-onboarding.jpg",
+              "alt": "Four setup screens: the welcome screen with five flags, picking a language, choosing a comfort level from basics to advanced, and picking a style.",
+              "width": 1660,
+              "height": 864,
+              "caption": "Setup: language, level, and style. Browser preview of the iPhone app."
+            }
+          ]
+        ],
+        [
+          "What's under the hood",
+          {
+            "html": "<p>The app is Expo and React Native in TypeScript. Calls go through a Node gateway on Vercel over a WebSocket, using one-use tickets so a call can't be replayed or doubled. OpenAI's Realtime API handles listening and the conversation. French is voiced by ElevenLabs; the other languages use OpenAI speech for now.</p><p>Supabase handles sign-in with Apple, the database, and private storage, with row-level security so each account only sees its own data. Call audio expires after an hour unless you save a clip. The free allowance and its accounting live on the server, and a sandbox subscription is wired up but switched off.</p><p>The detail I spent the most time on is interruptions. When you cut Ambio off, the saved recording keeps exactly the audio you heard, and anything the voice service sends after that is thrown away, so the transcript matches what actually happened.</p><p>There's also a labeled offline demo with bundled audio in all five languages. It runs in a browser without an account, which is where the screenshots come from.</p>"
+          },
+          [
+            {
+              "src": "/writing-assets/mobile-ambio-styles.jpg",
+              "alt": "The home screen in five styles: Cobalt, Paper, Sky, Midnight, and Reef.",
+              "width": 2070,
+              "height": 864,
+              "caption": "Five of the ten visual styles. Browser preview."
+            }
+          ]
+        ],
+        [
+          "What's been tested, and what hasn't",
+          {
+            "html": "<p>There's a suite of unit tests, strict TypeScript, and a database test that applies the real migrations to a throwaway Postgres and checks that two accounts can't see each other's data. Against the staging server, a set of hosted checks passes with real French speech: recognition and a spoken reply, normal and slow voices, replay that matches the recorded audio byte for byte, an interruption mid-sentence, and usage that adds up afterwards.</p><p>Those checks feed in synthetic audio. What hasn't been tested is the part a learner would notice first: how it sounds on a physical iPhone, echo, how quickly an interruption takes effect, Sign in with Apple, VoiceOver, and the largest text sizes. Purchases are disabled. Nobody outside of me has used it, so I can't say anything yet about whether it helps people speak.</p>"
+          }
+        ],
+        [
+          "What's next",
+          {
+            "html": "<p>Work through the physical-device checklist, then give it to a small group of learners and watch two things: whether they come back on their own, and whether they reach the goals in each conversation.</p>"
+          }
+        ]
+      ]
     },
     {
       "slug": "scaling-cape-cod-traffic",
@@ -1021,14 +1052,12 @@
     },
     "ambio-daily": {
       "slug": "ambio-daily",
-      "name": "Ambio Daily",
-      "status": "Interactive concept",
-      "url": "https://claude.ai/artifact/LewfuThKkyP7ze5fanRBXC",
-      "urlLabel": "Open interactive concept",
-      "audience": "Intermediate French learners at B1–B2 level.",
-      "contribution": "Designed a Listen → Talk → Speak routine with vocabulary support, conversation recaps, and saved expressions.",
-      "evidence": "An 86-second recorded demo and an interactive concept show the intended experience. The portfolio does not run live tutoring or pronunciation assessment.",
-      "nextEvidence": "Demonstrate a complete live session, then measure repeat use and whether learners reuse the expressions they practiced."
+      "name": "Mobile Ambio",
+      "status": "In development",
+      "audience": "Learners at any level, from beginner to advanced, who want to speak a language rather than just read it.",
+      "contribution": "Designed and built the app, the streaming gateway, the database and its access rules, the offline demo, and the test suite.",
+      "evidence": "Automated checks against the staging server pass with real French speech: recognition and replies, exact replay of both speakers, interruptions that cut the saved audio where the listener stopped, and one account unable to reach another's recordings.",
+      "nextEvidence": "Test on a physical iPhone (audio, echo, interruptions, accessibility), then put it in front of a small group of learners."
     },
     "cape-cod-traffic": {
       "slug": "cape-cod-traffic",

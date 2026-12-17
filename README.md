@@ -34,7 +34,7 @@ A single-page portfolio built to communicate two things quickly:
 | Cape Cod Traffic | Live Cape Cod travel app: bridge drive times, beaches, trip planner (~1,000 peak daily users) |
 | Celtics Resale Tracker | Bot that snapshots Celtics resale prices from days out until tip-off |
 | Hybrid Reranking Search | BM25, dense, fusion and reranking measured stage by stage on BEIR |
-| Ambio Daily | French-learning concept: listen, talk, read aloud |
+| Mobile Ambio | iPhone app for practicing spoken conversations in five languages |
 | March Madness ML Bracket | 3-model ensemble forecast, evaluated after the tournament (47/63 games) |
 | Traverse | Multi-agent visa-document review prototype (Anthropic Claude Code hackathon) |
 | 30 Days of Agentic AI | 30-day agent-engineering curriculum with daily log and progress tracking |

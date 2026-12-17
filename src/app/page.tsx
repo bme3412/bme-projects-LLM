@@ -38,8 +38,6 @@ const certs = [
   { name: "Certified AI Practitioner", issuer: "AWS", date: "Sep 2025" },
   { name: "Certified Cloud Practitioner", issuer: "AWS", date: "Jun 2025" },
   { name: "Knowledge: Cloud Essentials", issuer: "AWS", date: "Jun 2025" },
-  { name: "AI Agents Fundamentals", issuer: "Hugging Face", date: "Oct 2025" },
-  { name: "Fundamentals of MCP", issuer: "Hugging Face", date: "Jun 2025" },
 ];
 
 export default function Home() {
@@ -58,14 +56,14 @@ export default function Home() {
                 Trained on finance, fine-tuned for AI.
               </h1>
             </div>
-
-            <div className="bio-copy">
-              <p>Looking for my next role in AI engineering.</p>
-              <p className="bio-tagline">Welcome to my AI/LLM project portfolio.</p>
-            </div>
           </div>
 
-          <div className="bio-cta-area">
+          <div className="bio-focus">
+            <div className="bio-copy">
+              <p className="bio-lead">Looking for my next role in AI engineering.</p>
+              <p className="bio-tagline">Welcome to my AI/LLM project portfolio.</p>
+            </div>
+
             <div
               className="contact-strip"
               role="group"
@@ -85,19 +83,19 @@ export default function Home() {
                 </a>
               ))}
             </div>
+          </div>
 
-            <div className="cert-section">
-              <p className="cert-section-label">Certifications</p>
-              <ul className="cert-list">
-                {certs.map((cert) => (
-                  <li key={cert.name} className="cert-row">
-                    <span className="cert-issuer">{cert.issuer}</span>
-                    <span className="cert-name">{cert.name}</span>
-                    <span className="cert-date">{cert.date}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <div className="cert-section">
+            <p className="cert-section-label">Certifications</p>
+            <ul className="cert-list">
+              {certs.map((cert) => (
+                <li key={cert.name} className="cert-row">
+                  <span className="cert-issuer">{cert.issuer}</span>
+                  <span className="cert-name">{cert.name}</span>
+                  <span className="cert-date">{cert.date}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 

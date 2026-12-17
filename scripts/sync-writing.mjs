@@ -1,7 +1,7 @@
 // Copies the articles listed on bme-ai-portfolio's Writing page into this site.
 // Usage: node scripts/sync-writing.mjs [path-to-bme-ai-portfolio]
 // Writes src/data/writing.json and copies referenced assets into public/writing-assets/.
-import { copyFileSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -58,6 +58,10 @@ for (const file of assets) {
   const from = join(source, "assets", file);
   if (!existsSync(from)) throw new Error(`Missing asset: ${from}`);
   copyFileSync(from, join(outDir, file));
+}
+// Remove assets no synced article uses any more.
+for (const file of readdirSync(outDir)) {
+  if (!assets.has(file)) rmSync(join(outDir, file));
 }
 writeFileSync(join(root, "src/data/writing.json"), JSON.stringify(output, null, 2) + "\n");
 console.log(`Synced ${listed.length} articles, ${Object.keys(usedProjects).length} projects, ${assets.size} assets.`);
