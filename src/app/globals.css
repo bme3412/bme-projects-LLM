@@ -268,22 +268,38 @@ a {
 }
 
 .projects-tab.is-active {
+  position: relative;
+  overflow: hidden;
   color: #fff;
-  background-color: transparent;
-  background-image: linear-gradient(110deg, #1e7ff5, #7c5cff, #ff8a3c, #10a38a, #1e7ff5);
-  background-size: 200% 100%;
-  background-repeat: repeat-x;
-  box-shadow: 0 6px 18px rgba(30, 127, 245, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
-  text-shadow: 0 1px 2px rgba(10, 16, 34, 0.25);
-  animation: tabFlow 8s linear infinite, tabPop 0.35s ease;
+  background-color: #1c2338;
+  background-image: linear-gradient(135deg, #1c2338 0%, #1e4fb8 100%);
+  box-shadow: 0 4px 12px rgba(28, 35, 56, 0.22);
+  animation: tabPop 0.3s ease;
 }
 
-@keyframes tabFlow {
-  from {
-    background-position: 0% 50%;
+/* A faint highlight that drifts across the selected tab */
+.projects-tab.is-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.18) 50%,
+    transparent 65%
+  );
+  transform: translateX(-100%);
+  animation: tabSheen 5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes tabSheen {
+  0%,
+  60% {
+    transform: translateX(-100%);
   }
-  to {
-    background-position: 200% 50%;
+  100% {
+    transform: translateX(100%);
   }
 }
 
@@ -1280,7 +1296,8 @@ button.project-action:hover {
     transform: none;
   }
 
-  .projects-tab.is-active {
+  .projects-tab.is-active,
+  .projects-tab.is-active::after {
     animation: none;
   }
 

@@ -252,14 +252,6 @@ export function ProjectsSection() {
                       >
                         Project details
                       </button>
-                      {project.articleSlug && (
-                        <Link
-                          className="project-action"
-                          href={`/writing/${project.articleSlug}`}
-                        >
-                          Writeup
-                        </Link>
-                      )}
                       {project.githubUrl && (
                         <a
                           className="project-action project-action-github"
