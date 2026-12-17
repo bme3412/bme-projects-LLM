@@ -208,54 +208,6 @@ const allProjects: Project[] = [
     },
   },
   {
-    title: "Equity Research Agent",
-    featured: true,
-    articleSlug: "equity-research-agent",
-    date: "Feb 2026",
-    githubUrl: "https://github.com/bme3412/equity-research-agent",
-    details: {
-      summary:
-        "A pipeline that keeps coverage on a company across earnings calls and writes an initiation report and Excel model, with plain code checking the numbers the model produces.",
-      builtWith:
-        "Python, FastAPI, React, TypeScript, Claude, Gemini, SEC XBRL, openpyxl",
-      problem:
-        "Covering a company means carrying last quarter into this one: revised guidance, a metric that quietly stopped being reported, a change in tone. Language models can summarize one call, but they don't keep that history, and they state guesses as facts.",
-      modalDetail:
-        "Four focused LLM calls pull guidance, numbers, sentiment, and risks from each transcript in parallel. Each quarter gets an assessment, and after five quarters a rolling thesis takes over. Before the report is written, the company is classified by business model, which sets the KPIs and red flags to check. Plain code then compares management's growth figures with SEC XBRL data and reconciles margins. Numbers are tagged Reported, MgmtStated, Derived, or Assumption, and Python builds a three-statement Excel model with bull, base, and bear cases.",
-      impact:
-        "Initiation reports for AAPL, BKNG, GOOGL, NFLX, NVDA, and ON (about 2,500 to 6,300 words each), plus 20+ unit tests. I haven't measured report quality yet. Red flags currently force a Hold rating, which treats a failed check as a neutral view; separating the two is the next fix.",
-      screenshots: ["/screenshots/equity-research-agent-memo.png"],
-      media: [
-        { type: "image", src: "/screenshots/equity-research-agent-memo.png", alt: "Illustration of the research flow: an earnings transcript, IR deck, SEC filing and market data feed a memo (thesis, KPIs, valuation, price target, linked evidence) that becomes an initiation report. Placeholder company and figures.", width: 394, height: 344 },
-        { type: "image", src: "/screenshots/equity-research-agent.png", alt: "Equity Research Agent app: the coverage list with price targets and bull, base and bear cases per company.", width: 2822, height: 1198 },
-      ],
-    },
-  },
-  {
-    title: "Clarity 3.1",
-    featured: true,
-    articleSlug: "clarity-financial-intelligence-rag",
-    href: "https://bme-clarity-3.vercel.app",
-    date: "Nov 2025",
-    githubUrl: "https://github.com/bme3412/clarity-3.1",
-    iconKey: "database",
-    details: {
-      summary:
-        "Ask questions about earnings calls from ten big tech companies. Exact figures come from structured data, everything else from transcript search, and Claude picks which to use. Response time fell from 19.5s to 8.8s in my evaluation runs.",
-      builtWith: "Next.js, TypeScript, JavaScript, Claude (tool use), Voyage AI, Pinecone, Langfuse",
-      problem:
-        "Transcript search is bad at exact numbers, and a financial database can't tell you what management said about strategy. Most earnings questions need both, and the answer has to admit when the evidence isn't there.",
-      modalDetail:
-        "Claude has five tools: single- and multi-quarter metric lookups, a growth calculator, transcript search, and a data listing. It runs up to four rounds of tool calls per question, in parallel, and is told to say \"Not found in provided sources\" when it can't support an answer. Transcript search combines Voyage embeddings with a keyword-style sparse vector in Pinecone over about 240 calls, and answers stream with the sources they used.",
-      impact:
-        "Across my evaluation runs, average response time fell from 19.5s to 8.8s, and LLM-judged faithfulness rose from 77% to 85 to 90%. The question set was small (15 to 21 questions), and on questions with real answers accuracy stayed around 63 to 65%. In a separate 10-question test, plain dense search beat hybrid 5 to 2, so I don't claim hybrid is better.",
-      screenshots: ["/screenshots/clarity-3-1-card.png"],
-      media: [
-        { type: "image", src: "/screenshots/clarity-3-1-wide.png", alt: "Clarity 3.1 home screen: Big Tech Earnings Intelligence, ten company tickers, a question box, and example questions.", width: 1540, height: 1100 },
-      ],
-    },
-  },
-  {
     title: "AI Discounted Cash Flow Model",
     href: "https://llm-dcf.vercel.app/",
     date: "Nov 2025",
