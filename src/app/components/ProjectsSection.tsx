@@ -216,7 +216,7 @@ export function ProjectsSection() {
             return (
               <article
                 key={project.title}
-                className="project-card"
+                className={`project-card${project.featured ? " project-card-featured" : ""}`}
                 data-animate
                 style={{ animationDelay: `${0.35 + index * 0.04}s` }}
                 role="listitem"
@@ -259,6 +259,9 @@ export function ProjectsSection() {
                           <span className="project-date"> · {project.date}</span>
                         )}
                       </span>
+                      {project.featured && (
+                        <span className="project-featured-badge">Featured</span>
+                      )}
                       <h3 className="project-title">{project.title}</h3>
                     </div>
                   </div>

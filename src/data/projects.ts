@@ -5,6 +5,8 @@ export type Project = {
   date?: string;
   /** Slug of a /writing/[slug] article about this project. */
   articleSlug?: string;
+  /** Pinned to the top of the list with a "Featured" badge. */
+  featured?: boolean;
   githubUrl?: string;
   iconKey?: string;
   details: {
@@ -17,7 +19,7 @@ export type Project = {
   };
 };
 
-export const projects: Project[] = [
+const allProjects: Project[] = [
   {
     title: "Cape Cod Traffic",
     href: "https://cape-cod-traffic.com/",
@@ -142,6 +144,7 @@ export const projects: Project[] = [
   {
     title: "30 Days of Agentic AI",
     href: "https://gen-ai-30-days.vercel.app/",
+    date: "Mar 2026",
     githubUrl: "https://github.com/bme3412/30-days-agentic-ai",
     iconKey: "brain",
     details: {
@@ -159,7 +162,9 @@ export const projects: Project[] = [
   },
   {
     title: "Equity Research Agent",
+    featured: true,
     href: "https://bme-equity-research-agent.vercel.app",
+    date: "Feb 2026",
     githubUrl: "https://github.com/bme3412/equity-research-agent",
     details: {
       summary:
@@ -177,7 +182,9 @@ export const projects: Project[] = [
   },
   {
     title: "Clarity 3.1",
+    featured: true,
     href: "https://bme-clarity-3.vercel.app",
+    date: "Nov 2025",
     githubUrl: "https://github.com/bme3412/clarity-3.1",
     iconKey: "database",
     details: {
@@ -196,6 +203,7 @@ export const projects: Project[] = [
   {
     title: "AI Discounted Cash Flow Model",
     href: "https://llm-dcf.vercel.app/",
+    date: "Nov 2025",
     githubUrl: "https://github.com/bme3412/LLM-DCF",
     iconKey: "chart",
     details: {
@@ -214,6 +222,7 @@ export const projects: Project[] = [
   {
     title: "Big Tech Co-Pilot",
     href: "https://bme-investment-copilot-vectorDB.vercel.app",
+    date: "Dec 2024",
     githubUrl: "https://github.com/bme3412/next-copilot/tree/main",
     iconKey: "bot",
     details: {
@@ -232,6 +241,7 @@ export const projects: Project[] = [
   {
     title: "Tariff Tracker",
     href: "https://bme-q1-tariff-tracker.vercel.app",
+    date: "Jul 2025",
     githubUrl: "https://github.com/bme3412/bme-q1-tariff-tracker",
     iconKey: "ship",
     details: {
@@ -250,6 +260,7 @@ export const projects: Project[] = [
   {
     title: "Software Deep Dive",
     href: "https://q2-software.vercel.app",
+    date: "Sep 2025",
     githubUrl: "https://github.com/bme3412/q2-software",
     iconKey: "code",
     details: {
@@ -268,6 +279,7 @@ export const projects: Project[] = [
   {
     title: "Generative AI/LLM Crash Course",
     href: "https://bme-llm-crashcourse.vercel.app/",
+    date: "Nov 2025",
     githubUrl: "https://github.com/bme3412/bme-LLM-crashcourse",
     iconKey: "brain",
     details: {
@@ -286,6 +298,7 @@ export const projects: Project[] = [
   {
     title: "LLM Resume",
     href: "https://bme-llm-resume.vercel.app",
+    date: "Sep 2025",
     githubUrl: "https://github.com/bme3412/RAG-resume/tree/main",
     iconKey: "file-text",
     details: {
@@ -304,6 +317,7 @@ export const projects: Project[] = [
   {
     title: "Passport & Ponder",
     href: "https://bme-travel-photos.vercel.app/",
+    date: "Nov 2024",
     githubUrl: "https://github.com/bme3412/travel-photos/tree/main",
     iconKey: "globe",
     details: {
@@ -322,6 +336,7 @@ export const projects: Project[] = [
   {
     title: "EuroTrip Planner",
     href: "https://eurotrip-planner.vercel.app",
+    date: "Mar 2025",
     githubUrl: "https://github.com/bme3412/eurotrip-planner/tree/main",
     iconKey: "map",
     details: {
@@ -338,3 +353,18 @@ export const projects: Project[] = [
     },
   },
 ];
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const SEASONS: Record<string, number> = { Spring: 3, Summer: 6, Fall: 9, Winter: 0 };
+
+/** "Dec 2026" -> 202611, "Summer 2026" -> 202606; undated projects sort last. */
+function dateKey(date?: string) {
+  const [label, year] = (date ?? "").split(" ");
+  const month = MONTHS.indexOf(label) >= 0 ? MONTHS.indexOf(label) : SEASONS[label];
+  return year && month !== undefined ? Number(year) * 100 + month : -1;
+}
+
+/** Featured projects first, then newest first. */
+export const projects: Project[] = [...allProjects].sort(
+  (a, b) => Number(!!b.featured) - Number(!!a.featured) || dateKey(b.date) - dateKey(a.date)
+);
